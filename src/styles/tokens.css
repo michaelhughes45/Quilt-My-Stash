@@ -1,0 +1,37 @@
+/* Design tokens, ported from prototype/sewing-stash.html.
+   Warm, homemade palette: unbleached-muslin background, spruce green for actions, rust thread for highlights. */
+:root {
+  --bg: #F5F0E6; --surface: #FFFDF8; --surface-2: #EFE7D8; --fg: #2A2420; --muted: #665B51; --line: #D8CCB8;
+  --accent: #2F5D50; --accent-ink: #FFFFFF; --accent-soft: #DFE9E2;
+  --thread: #A94E27; --thread-soft: #F3E2D4; --thread-ink: #FFFFFF;
+  --good: #3B743A; --good-soft: #E0EDD9; --warn: #8A5600; --warn-soft: #F6E7C8; --bad: #A8322A; --bad-soft: #F6DED8;
+  --shadow: 0 1px 0 rgba(60, 40, 20, .10);
+  --backdrop: rgba(30, 22, 16, .5);
+  --stitch: rgba(47, 93, 80, .18); --stitch-2: rgba(169, 78, 39, .16); --quilt-fade: .74;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Young Serif", Georgia, "Times New Roman", serif;
+  --r: 6px;
+  color-scheme: light;
+}
+
+/* Dark when the phone is dark and Light isn't chosen... */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1714; --surface: #25211D; --surface-2: #302A25; --fg: #EFE8DC; --muted: #B3A898; --line: #41392F;
+    --accent: #8FC4AF; --accent-ink: #11201A; --accent-soft: #223429;
+    --thread: #E59C72; --thread-soft: #3B281E; --thread-ink: #24160D;
+    --good: #8CC98A; --good-soft: #1F3120; --warn: #E8B566; --warn-soft: #3A2D15; --bad: #EE9A8F; --bad-soft: #3D221D;
+    --shadow: 0 1px 0 rgba(0, 0, 0, .35); --backdrop: rgba(0, 0, 0, .6); color-scheme: dark;
+    --stitch: rgba(143, 196, 175, .11); --stitch-2: rgba(229, 156, 114, .10); --quilt-fade: .84;
+  }
+}
+
+/* ...or when Dark is chosen. */
+:root[data-theme="dark"] {
+  --bg: #1A1714; --surface: #25211D; --surface-2: #302A25; --fg: #EFE8DC; --muted: #B3A898; --line: #41392F;
+  --accent: #8FC4AF; --accent-ink: #11201A; --accent-soft: #223429;
+  --thread: #E59C72; --thread-soft: #3B281E; --thread-ink: #24160D;
+  --good: #8CC98A; --good-soft: #1F3120; --warn: #E8B566; --warn-soft: #3A2D15; --bad: #EE9A8F; --bad-soft: #3D221D;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .35); --backdrop: rgba(0, 0, 0, .6); color-scheme: dark;
+  --stitch: rgba(143, 196, 175, .11); --stitch-2: rgba(229, 156, 114, .10); --quilt-fade: .84;
+}

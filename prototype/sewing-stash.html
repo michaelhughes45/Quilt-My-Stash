@@ -1,0 +1,1816 @@
+<title>Quilt My Stash</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap">
+<style>
+/* Layout: phone-first single column with a bottom nav; at ≥900px the nav moves to top tabs and the stash becomes a spreadsheet-like table. */
+:root{
+  /* Warm, homemade palette: unbleached-muslin background, spruce green for actions, rust thread for highlights. */
+  --bg:#F5F0E6; --surface:#FFFDF8; --surface-2:#EFE7D8; --fg:#2A2420; --muted:#665B51; --line:#D8CCB8;
+  --accent:#2F5D50; --accent-ink:#FFFFFF; --accent-soft:#DFE9E2;
+  --thread:#A94E27; --thread-soft:#F3E2D4; --thread-ink:#FFFFFF;
+  --good:#3B743A; --good-soft:#E0EDD9; --warn:#8A5600; --warn-soft:#F6E7C8; --bad:#A8322A; --bad-soft:#F6DED8;
+  --shadow:0 1px 0 rgba(60,40,20,.10);
+  --backdrop:rgba(30,22,16,.5);
+  --stitch:rgba(47,93,80,.18); --stitch-2:rgba(169,78,39,.16); --quilt-fade:.74;  --font-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-head:"Young Serif",Georgia,"Times New Roman",serif;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1A1714; --surface:#25211D; --surface-2:#302A25; --fg:#EFE8DC; --muted:#B3A898; --line:#41392F;
+  --accent:#8FC4AF; --accent-ink:#11201A; --accent-soft:#223429;
+  --thread:#E59C72; --thread-soft:#3B281E; --thread-ink:#24160D;
+  --good:#8CC98A; --good-soft:#1F3120; --warn:#E8B566; --warn-soft:#3A2D15; --bad:#EE9A8F; --bad-soft:#3D221D;
+  --shadow:0 1px 0 rgba(0,0,0,.35); --backdrop:rgba(0,0,0,.6); color-scheme:dark;
+  --stitch:rgba(143,196,175,.11); --stitch-2:rgba(229,156,114,.10); --quilt-fade:.84;}}
+:root[data-theme="dark"]{
+  --bg:#1A1714; --surface:#25211D; --surface-2:#302A25; --fg:#EFE8DC; --muted:#B3A898; --line:#41392F;
+  --accent:#8FC4AF; --accent-ink:#11201A; --accent-soft:#223429;
+  --thread:#E59C72; --thread-soft:#3B281E; --thread-ink:#24160D;
+  --good:#8CC98A; --good-soft:#1F3120; --warn:#E8B566; --warn-soft:#3A2D15; --bad:#EE9A8F; --bad-soft:#3D221D;
+  --shadow:0 1px 0 rgba(0,0,0,.35); --backdrop:rgba(0,0,0,.6); color-scheme:dark;
+  --stitch:rgba(143,196,175,.11); --stitch-2:rgba(229,156,114,.10); --quilt-fade:.84;}
+*{box-sizing:border-box}
+/* Photo background: one of Mom's real quilts behind each main page, shown at full strength.
+   So text stays readable, anything that would sit straight on the photo gets its own solid panel or pill. */
+.photobg{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);background-size:cover;background-position:center}
+body.has-photo :is(.page-head,.section:not(.card) > .sechead,.section:not(.card) > p.muted,.main > p.muted,.section:not(.card) > .field){background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px;box-shadow:var(--shadow)}
+body.has-photo :is(.back,.section:not(.card) > h2,#stash-chips .linkbtn){background:var(--surface);border-radius:4px;padding:6px 14px;width:fit-content;box-shadow:var(--shadow)}
+body.has-photo .addphoto{background:var(--surface)}
+body.has-photo .page-head{padding:16px 18px;outline:1.5px dashed var(--line);outline-offset:-6px}
+.seg.two{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.seg.two button:nth-child(odd){border-left:0}.seg.two button:nth-child(n+3){border-top:1px solid var(--line)}
+/* Patchwork quilt background: a "trip around the world" quilt of fabric squares, each with a quilting stitch
+   just inside its seams. A layer of the page colour on top fades it so text stays readable. */
+.patchbg{position:fixed;inset:0;z-index:-1;pointer-events:none;display:grid;overflow:hidden}
+.patchbg span{display:block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);outline:1.5px dashed rgba(40,30,20,.28);outline-offset:-6px}
+.patchbg::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--quilt-fade)}
+/* Quilted background: diamond crosshatch of running stitches, with a small pink cross-stitch in the middle of each diamond.
+   The shapes are SVG masks so their colour comes from the theme tokens. */
+.quiltbg,.quiltbg::after{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  -webkit-mask-repeat:repeat;mask-repeat:repeat;-webkit-mask-size:56px 56px;mask-size:56px 56px}
+.quiltbg{background:var(--stitch);
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 0L56 56M56 0L0 56' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='6 3.9' stroke-dashoffset='-2'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M0 0L56 56M56 0L0 56' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='6 3.9' stroke-dashoffset='-2'/%3E%3C/svg%3E")}
+.quiltbg::after{content:"";background:var(--stitch-2);-webkit-mask-position:28px 0;mask-position:28px 0;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M25 28h6M28 25v6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M25 28h6M28 25v6' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body.noscroll{overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--font-head);font-weight:400;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:30px}
+h2{font-size:23px}
+h3{font-size:20px}
+p{margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* Ribbon + header */
+.ribbon{background:var(--thread-soft);color:var(--fg);font-size:14px}
+.ribbon-in{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:7px}
+.ribbon b{color:var(--fg)}
+::placeholder{color:var(--muted);opacity:1}
+::selection{background:var(--accent-soft);color:var(--fg)}
+.linkbtn{background:none;border:0;padding:4px 0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:14px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:16px;min-height:60px}
+@media (max-width:420px){.top-in{gap:10px}.brand{font-size:20px;gap:8px}}
+.brand{white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--fg);font-family:var(--font-head);font-weight:400;font-size:22px;margin-right:auto}
+.brand svg{width:28px;height:28px;color:var(--thread)}
+.tabs{display:none;gap:4px}
+.tabs a,.bottom a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--muted);font-weight:700;border-radius:6px}
+.tabs a{padding:10px 14px}
+.tabs a{border-radius:0;border-bottom:3px solid transparent}
+.tabs a.on{color:var(--fg);border-bottom-color:var(--thread)}
+.tabs svg,.bottom svg{width:22px;height:22px}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:0 max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.bottom a{flex-direction:column;gap:2px;padding:8px 4px;font-size:14px;justify-content:center}
+.bottom a{border-radius:0;border-top:3px solid transparent}
+.bottom a.on{color:var(--fg);border-top-color:var(--thread)}
+.iconbtn{width:48px;height:48px;display:inline-grid;place-items:center;border-radius:6px;border:1px solid var(--line);background:var(--surface);cursor:pointer;flex:none}
+.iconbtn svg{width:22px;height:22px}
+.main{padding-block:22px 130px;display:flex;flex-direction:column;gap:18px}
+@media (min-width:900px){
+  .tabs{display:flex}
+  .bottom{display:none}
+  .main{padding-block:28px 60px}
+}
+
+/* Buttons, chips, pills */
+.btn{min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--surface);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;color:var(--fg);white-space:nowrap}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.thread{background:var(--thread);color:var(--thread-ink);border-color:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--accent);padding:0 10px}
+.btn.small{min-height:40px;padding:0 12px;font-size:15px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:4px;background:var(--surface-2);font-size:14px;line-height:1.5;white-space:nowrap}
+.chip.proj{background:var(--accent-soft);color:var(--accent)}
+.chip.x{border:0;cursor:pointer;font-weight:700}
+.chip.x svg{width:14px;height:14px}
+.chip.add{border:1px dashed var(--line);background:transparent;cursor:pointer;color:var(--muted);min-height:44px;padding:0 14px;font-size:15px}
+.chip.x{min-height:44px;padding:0 12px}
+.chip.proj svg{width:14px;height:14px;flex:none}
+a.chip.proj{min-height:44px;padding:0 14px;font-weight:700;font-size:15px;text-decoration:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;padding:3px 11px;border-radius:4px;font-size:14px;font-weight:700;white-space:nowrap}
+.pill.planned{background:var(--surface-2);color:var(--muted)}
+.pill.in_progress{background:var(--accent-soft);color:var(--accent)}
+.pill.finished{background:var(--good-soft);color:var(--good)}
+.pill.over{background:var(--bad-soft);color:var(--bad)}
+.typebadge{font-size:15px;font-weight:700;color:var(--thread)}
+
+/* Page heads */
+.page-head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.page-head .sub{color:var(--muted);margin-top:4px}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--accent);text-decoration:none;font-weight:700;min-height:44px}
+.back svg{width:20px;height:20px}
+
+/* Filter bar */
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 12px;min-height:48px}
+.search svg{width:20px;height:20px;color:var(--muted);flex:none}
+.search input{border:0;background:transparent;outline:none;flex:1;min-width:0;min-height:46px}
+.sortbox{display:flex;gap:6px;align-items:center}
+select.sel,.field input,.field select,.field textarea{min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:0 12px}
+.badge{background:var(--thread);color:var(--thread-ink);border-radius:4px;font-size:13px;padding:0 7px;line-height:20px}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0;gap:0;overflow:hidden}
+.seg button{border:0;background:transparent;min-height:46px;padding:0 18px;border-radius:0;font-weight:700;color:var(--fg);cursor:pointer}
+.seg button + button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.filterbar.tight{flex-wrap:nowrap}
+.filterbar.tight .search{flex:1 1 auto;min-width:0}
+@media (max-width:619px){.filterbar .sortbox{display:none}}
+.more{border-top:1px solid var(--line);padding-top:12px}
+.more summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--accent);cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:"+";display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);border-radius:4px;font-size:18px;line-height:1}
+.more[open] summary::before{content:"−"}
+.more > div{display:flex;flex-direction:column;gap:16px;padding-top:12px}
+.togglechip{border:1px solid var(--line);background:var(--surface);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;font-weight:700;font-size:15px;color:var(--muted)}
+.togglechip.on{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+
+/* Swatches */
+.swatch{display:block;width:56px;height:56px;border-radius:6px;flex:none;border:1px solid var(--line)}
+
+/* Stash cards */
+.fcards{display:grid;gap:10px}
+.fcard{display:grid;grid-template-columns:56px 1fr;gap:12px 14px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;cursor:pointer;width:100%}
+.fcard:hover{border-color:var(--accent)}
+.fbody{display:flex;flex-direction:column;gap:5px;min-width:0}
+.kicker{font-size:15px;color:var(--muted)}
+.ftitle{font-weight:700;font-size:19px;line-height:1.25}
+.fmeta{color:var(--muted);font-size:15px}
+.fnums{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.fnums span{display:flex;flex-direction:column}
+.fnums small{font-size:14px;color:var(--muted)}
+.fnums b{font-size:18px;font-variant-numeric:tabular-nums}
+.fnums .over b{color:var(--bad)}
+.fnums .zero b{color:var(--muted);font-weight:400}
+@media (min-width:620px){.fcards{grid-template-columns:1fr 1fr}}
+.stash-table-wrap{display:none;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+@media (min-width:900px){.fcards{display:none}.stash-table-wrap{display:block}}
+table.stash{width:100%;border-collapse:collapse;font-size:15px}
+table.stash th{text-align:left;font-size:15px;color:var(--fg);background:var(--surface-2);position:sticky;top:0}
+table.stash th button{background:none;border:0;padding:12px 10px;font-weight:700;cursor:pointer;color:inherit;text-transform:inherit;letter-spacing:inherit;display:flex;gap:4px;align-items:center;white-space:nowrap}
+table.stash th button.on{color:var(--accent)}
+table.stash td{padding:10px;border-top:1px solid var(--line);vertical-align:middle}
+table.stash tr.row{cursor:pointer}
+table.stash tr.row:hover td{background:var(--accent-soft)}
+table.stash td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.stash th.n button{margin-left:auto}
+table.stash .swatch{width:36px;height:36px;border-radius:4px}
+table.stash td.over{color:var(--bad);font-weight:700}
+table.stash td small{display:block;color:var(--muted);font-size:14px}
+table.stash .chip{white-space:normal}
+
+/* FAB */
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:8px;min-height:58px;padding:0 22px 0 18px;border-radius:4px;border:0;background:var(--thread);color:var(--thread-ink);font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(184,50,95,.35);cursor:pointer}
+.fab svg{width:24px;height:24px}
+@media (min-width:900px){.fab{bottom:calc(28px + env(safe-area-inset-bottom,0px))}}
+
+/* Empty */
+.empty{text-align:center;padding:40px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);display:flex;flex-direction:column;gap:12px;align-items:center}
+
+/* Projects */
+.pgrid{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:620px){.pgrid{grid-template-columns:1fr 1fr}}
+@media (min-width:980px){.pgrid{grid-template-columns:1fr 1fr 1fr}}
+.pcard{display:flex;flex-direction:column;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;padding:0;cursor:pointer;width:100%}
+.pcard:hover{border-color:var(--accent)}
+.pimg{aspect-ratio:16/9;max-width:100%;width:100%;overflow:hidden;background:var(--surface-2);position:relative}
+.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pimg.nophoto{aspect-ratio:auto;height:104px}
+.pcard h2{font-size:20px}
+.empty h2{font-size:20px}
+.patch{display:grid;width:100%;height:100%}
+.patch span{display:block;border:1px solid rgba(255,255,255,.35)}
+.pbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dates{color:var(--muted);font-size:15px}
+.bar{height:10px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--good);border-radius:4px}
+.needline{font-size:15px}
+.needline b{color:var(--warn)}
+
+/* Project detail */
+.detail{display:grid;gap:18px}
+@media (min-width:900px){.detail{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.detail .side{position:sticky;top:84px}}
+.hero{border-radius:var(--r);overflow:hidden;position:relative;aspect-ratio:4/3;max-width:100%;background:var(--surface-2);border:1px solid var(--line)}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hero .changephoto{position:absolute;right:12px;bottom:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.info{display:flex;flex-direction:column;gap:14px}
+dl.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0}
+dl.facts div{display:flex;flex-direction:column}
+dl.facts dt{font-size:15px;color:var(--muted)}
+dl.facts dd{margin:0;font-weight:700}
+.summary{background:var(--surface-2);border-radius:6px;padding:12px 14px;font-size:16px}
+.section{display:flex;flex-direction:column;gap:12px}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sechead h2 .count{color:var(--muted);font-weight:500}
+.need{display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--warn);border-radius:6px;flex-wrap:wrap}
+.need .what b::before,.have > b::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border-radius:2px;vertical-align:1px}
+.need .what b::before{border:2px dashed var(--warn)}
+.have > b::before{background:var(--good)}
+.have.short > b::before{background:var(--warn)}
+.shortnote{color:var(--warn);font-weight:700}
+.need .what{flex:1 1 180px;min-width:0}
+.need .what b{display:block;font-size:18px}
+.need .what span{color:var(--muted);font-size:15px}
+.need .amt{color:var(--warn);font-weight:700}
+.have{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;gap:10px}
+.have.short{border-color:var(--warn);background:var(--warn-soft)}
+.have > b{font-size:18px}
+.alloc{display:flex;gap:12px;align-items:center}
+.alloc .swatch{width:44px;height:44px;border-radius:5px}
+.alloc .al{flex:1;min-width:0;display:flex;flex-direction:column}
+.alloc .al small{color:var(--muted);font-size:15px}
+.erow{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.erow .el b{display:block}
+.erow .el small{color:var(--muted)}
+.erow .ectl{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.erow input{width:110px;min-height:44px;border:1px solid var(--line);border-radius:5px;padding:0 10px;background:var(--surface)}
+.erow select{min-height:44px;border:1px solid var(--line);border-radius:5px;padding:0 8px;background:var(--surface)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.photos button{padding:0;border:0;border-radius:5px;overflow:hidden;aspect-ratio:1;cursor:pointer;position:relative;background:var(--surface-2);max-width:100%}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos .tag{position:absolute;left:6px;top:6px;background:var(--surface);color:var(--fg);font-size:12px;font-weight:700;padding:1px 7px;border-radius:4px}
+.addphoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:1;border:2px dashed var(--line);border-radius:5px;color:var(--muted);cursor:pointer;font-weight:700;font-size:15px;text-align:center;padding:6px}
+.addphoto svg{width:28px;height:28px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;cursor:pointer}
+.note small{color:var(--muted);font-size:14px}
+.note p{white-space:pre-wrap}
+.note.editing{cursor:default}
+.note textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:5px;padding:10px;background:var(--surface);resize:vertical}
+
+/* Forms */
+.form{display:flex;flex-direction:column;gap:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field > label,.field > .lbl{font-weight:700}
+.field .hint{color:var(--muted);font-size:15px}
+.field textarea{padding:10px 12px;min-height:100px}
+.grid2{display:grid;gap:18px}
+@media (min-width:620px){.grid2{grid-template-columns:1fr 1fr}}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px}
+.quick button{min-height:44px;min-width:0;padding:0 4px;border-radius:5px;border:1px solid var(--line);background:var(--surface-2);font-weight:700;cursor:pointer;font-size:17px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper input{width:90px;text-align:center;font-size:22px;font-weight:700}
+.stepper button{width:52px;height:52px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);font-size:26px;font-weight:700;cursor:pointer}
+.npitems{display:flex;flex-direction:column;gap:8px}
+.npitem{padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
+.npitem.off{background:transparent;border-style:dashed}
+.ncheck{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:32px}
+.ncheck input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.ncheck small{color:var(--muted);margin-left:auto;font-size:14px}
+.npitem.off .ncheck b{font-weight:400;color:var(--muted)}
+.npctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (min-width:480px){.npctl{padding-left:36px}}
+.npctl input,.npctl select{min-height:44px;border:1px solid var(--line);border-radius:5px;padding:0 10px;background:var(--surface)}
+.npctl input.q{width:96px}
+.npctl input.olabel{flex:1 1 160px;min-width:0}
+.formcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;max-width:720px;width:100%}
+.err{color:var(--bad);font-weight:700}
+.field .err{font-size:16px}
+[aria-invalid="true"]{border-color:var(--bad)!important;border-width:2px!important}
+.assignnote{background:var(--accent-soft);border-radius:var(--r);padding:12px 14px}
+
+/* Sheet */
+#sheet-root{position:fixed;inset:0;z-index:50}
+.backdrop{position:absolute;inset:0;background:var(--backdrop)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--surface);border-radius:10px 10px 0 0;padding:10px max(18px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px;animation:up .22s ease-out}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
+@media (min-width:700px){.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:560px;border-radius:10px;max-height:86%;animation:none;padding:22px}.grab{display:none}}
+@keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet h2{font-size:22px}
+.pickrow{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);text-align:left;cursor:pointer;width:100%}
+.pickrow:hover{border-color:var(--accent)}
+.pickrow .swatch{width:46px;height:46px;border-radius:5px}
+.pickrow .pr{flex:1;min-width:0;display:flex;flex-direction:column}
+.pickrow small{color:var(--muted);font-size:15px}
+.picklist{display:flex;flex-direction:column;gap:8px}
+.report{display:flex;flex-direction:column;gap:8px;padding:0;margin:0;list-style:none}
+.report li{padding:10px 12px;border-radius:5px;background:var(--surface-2)}
+.report li.gone{background:var(--warn-soft)}
+.report li.moved{background:var(--bad-soft)}
+.bigphoto{border-radius:6px;overflow:hidden;max-width:100%}
+.bigphoto img{display:block;width:100%;max-height:55vh;object-fit:contain;background:var(--surface-2)}
+.menu-list{display:flex;flex-direction:column;gap:8px}
+.menu-list .btn{justify-content:flex-start}
+
+/* Toast */
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(72px + env(safe-area-inset-top,0px));z-index:60;background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:6px;font-weight:700;width:max-content;max-width:calc(100% - 32px);text-align:center;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+
+/* Shopping */
+.shopgroup{display:flex;flex-direction:column;gap:8px}
+.shopitem{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.shopitem input{width:26px;height:26px;accent-color:var(--good);flex:none}
+.shopitem .si{flex:1;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.shopitem.done .si{text-decoration:line-through;color:var(--muted)}
+.shopitem{flex-wrap:wrap}
+.shopitem .si small{display:block;color:var(--muted);font-size:15px;font-weight:400;width:100%}
+.shopitem .gotit{margin-left:40px}
+.match{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:15px;width:100%}
+.match .swatch{width:28px;height:28px;border-radius:4px}
+.shortlist .shopitem{cursor:default;border-color:var(--warn)}
+.shortlist .swatch{width:40px;height:40px;border-radius:5px}
+/* Finished! A celebration for the end of a project: the quilt's squares are laid down one by one,
+   the binding is stitched around the edge, and a quilt label is sewn on with the finish date.
+   With reduced motion it simply shows the finished quilt. */
+.done-hero{flex:none;position:relative;aspect-ratio:8/5;max-width:100%;border-radius:6px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line)}
+.done-hero .patch,.done-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.done-hero .patch span{animation:lay .55s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i) * 28ms)}
+.done-hero img{animation:develop 1s cubic-bezier(.16,1,.3,1) both}
+@keyframes lay{from{opacity:0;transform:translateY(-16px) rotate(-8deg) scale(.8)}}
+@keyframes develop{from{opacity:0;transform:scale(1.06);filter:blur(6px)}}
+.done-hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.done-hero .binding{fill:none;stroke:var(--thread);stroke-width:4;stroke-linecap:round;stroke-dasharray:11 7}
+.done-hero .draw{fill:none;stroke:#fff;stroke-width:12;stroke-dasharray:1 1;stroke-dashoffset:1;animation:sewon 1.5s cubic-bezier(.65,0,.35,1) 1.15s forwards}
+@keyframes sewon{to{stroke-dashoffset:0}}
+.done-label{position:absolute;right:14px;bottom:14px;background:var(--surface);color:var(--fg);border-radius:4px;padding:8px 14px;outline:1.5px dashed var(--thread);outline-offset:-5px;font-family:var(--font-head);font-size:17px;line-height:1.2;rotate:-3deg;animation:labelon .6s cubic-bezier(.16,1,.3,1) 2.55s both}
+.done-label small{display:block;font-family:var(--font-body);font-size:14px;color:var(--muted)}
+@keyframes labelon{from{opacity:0;scale:1.35;rotate:4deg}}
+.done-head h2{font-size:26px}
+.done-head p{color:var(--muted);margin-top:4px}
+@media (prefers-reduced-motion:reduce){
+  .done-hero .patch span,.done-hero img,.done-label{animation:none}
+  .done-hero .draw{animation:none;stroke-dashoffset:0}
+}
+.warnbox{background:var(--warn-soft);border:1px solid var(--warn);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.warnbox b{color:var(--warn)}
+
+/* Landing */
+.land-hero{display:grid;gap:28px;align-items:center;padding-block:20px 10px}
+.land-list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px}
+.land-art{aspect-ratio:5/4;max-width:100%;border-radius:10px;overflow:hidden;box-shadow:var(--shadow);transform:rotate(-1.5deg)}
+.features{display:grid;gap:16px}
+@media (min-width:860px){.features{grid-template-columns:repeat(3,1fr)}}
+.feature{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:10px}
+.feature .mini{background:var(--surface-2);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.steps{display:grid;gap:12px;counter-reset:s;padding:0;margin:0;list-style:none}
+@media (min-width:760px){.steps{grid-template-columns:repeat(4,1fr)}}
+.steps li{counter-increment:s;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--thread);color:var(--thread-ink);font-weight:700;font-family:var(--font-head)}
+.tip{background:var(--accent-soft);border-radius:var(--r);padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.auth{max-width:440px;width:100%;margin:10px auto;display:flex;flex-direction:column;gap:16px}
+.gbtn{min-height:56px;font-size:18px}
+.gmark{width:26px;height:26px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;color:var(--accent)}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted)}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.mailmark{width:64px;height:64px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin:0 auto}
+.mailmark svg{width:32px;height:32px}
+.auth .sent-to{font-size:19px;overflow-wrap:anywhere}
+.auth .sent-note{color:var(--accent);font-weight:700;min-height:1.5em}
+
+/* Landing "look inside" cards: one shared layout so all four are the same size */
+.peek{display:grid;gap:18px;align-items:stretch}
+@media (min-width:760px){.peek{grid-template-columns:1fr 1fr}}
+.pk{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 18px;display:flex;flex-direction:column;gap:10px;outline:1.5px dashed var(--line);outline-offset:-6px}
+.pk h3{font-size:21px;padding:0 4px}
+.pk-text{font-size:16px;padding:0 4px;min-height:calc(3 * 1.45em)}
+.pk-pic{height:170px;border-radius:4px;overflow:hidden;background:var(--surface-2);position:relative;display:flex;align-items:center;justify-content:center}
+.peek.js .pk{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease}
+.peek.js .pk.seen{opacity:1;transform:none}
+/* fabric fan */
+.fan{display:flex;justify-content:center;width:100%;padding:16px 14px 0 6px}
+.fan-sw{flex:1 1 0;min-width:0;max-width:60px;height:100px;margin-right:-8px;border:2px solid var(--surface);border-radius:4px;cursor:pointer;box-shadow:2px 2px 0 rgba(40,25,10,.2);transition:transform .2s ease}
+.fan-sw:nth-child(odd){transform:rotate(-3deg)}
+.fan-sw:nth-child(even){transform:rotate(2deg)}
+.fan-sw:hover,.fan-sw.on{transform:translateY(-12px) rotate(0);z-index:1}
+.fan-sw.on{outline:3px solid var(--thread);outline-offset:1px}
+/* project patchwork with a progress band along the bottom */
+.pk-proj .patch{position:absolute;inset:0}
+.pk-band{position:absolute;left:10px;right:10px;bottom:10px;background:var(--surface);border-radius:4px;padding:8px 10px;display:flex;align-items:center;gap:10px;font-size:15px}
+.pk-band .bar{flex:1}
+.pk-band .bar i{width:var(--w)}
+.peek.js .pk-band .bar i{width:0;transition:width 1.2s ease .3s}
+.peek.js .pk.seen .pk-band .bar i{width:var(--w)}
+/* shopping list on a ruled notepad */
+.pad{list-style:none;margin:0;padding:6px 14px 6px 40px;width:100%;height:100%;background:var(--surface) linear-gradient(90deg,transparent 28px,var(--thread-soft) 28px 30px,transparent 30px);border-top:10px solid var(--surface-2)}
+.pad li{border-bottom:1px solid var(--line)}
+.pad label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.pad input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--good)}
+.pad li.done span{text-decoration:line-through;color:var(--muted)}
+.pk-notes .pk-pic img{width:100%;height:100%;object-fit:cover;display:block}
+@media (prefers-reduced-motion:reduce){.fan-sw{transition:none}}
+/* Welcome hero: the first thing visitors see, so it is the one place the app shows off a little.
+   A bunting of fabric flags (her stash swatches) hangs across the top and sways, and a running stitch
+   sews itself in under the title. Both stop with reduced motion. */
+.hero-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:0 22px 26px;outline:1.5px dashed var(--line);outline-offset:-7px;box-shadow:0 2px 0 rgba(40,25,10,.18);overflow:hidden}
+.bunting{position:relative;height:84px;margin:0 -22px 8px}
+.bunting svg{position:absolute;left:0;top:0;width:100%;height:28px;overflow:visible}
+.bunting path{fill:none;stroke:var(--muted);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.flag{position:absolute;width:min(46px,calc(100% / 13 * .86));aspect-ratio:4/5;transform:translateX(-50%);transform-origin:50% 0;clip-path:polygon(0 0,100% 0,50% 100%);animation:sway 3.6s ease-in-out infinite alternate}
+.flag:nth-child(3n){animation-duration:4.2s}
+.flag:nth-child(3n+1){animation-duration:3.1s;animation-direction:alternate-reverse}
+@keyframes sway{from{rotate:-5deg}to{rotate:5deg}}
+.hero-title{font-size:clamp(46px,12vw,84px);line-height:1;margin:0}
+.hero-title span{position:relative;display:inline-block;padding-bottom:16px}
+.hero-title svg{position:absolute;left:0;bottom:0;width:100%;height:14px;overflow:visible;animation:sew 1.6s steps(22,end) .4s both}
+.hero-title path{fill:none;stroke:var(--thread);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:10 7;vector-effect:non-scaling-stroke}
+@keyframes sew{from{clip-path:inset(-10px 100% -10px 0)}to{clip-path:inset(-10px 0 -10px 0)}}
+.hero-lede{font-size:clamp(19px,2.4vw,23px);max-width:30em;margin-top:18px;line-height:1.45}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.hero-btns .btn{min-height:58px;font-size:19px;padding:0 26px}
+.hero-btns .btn:not(.primary){background:var(--surface)}
+@media (max-width:480px){.hero-btns{gap:10px}.hero-btns .btn{flex:1 1 auto;padding:0 14px;font-size:18px}}
+.hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.hero-tags span{border:1px dashed var(--line);border-radius:4px;padding:4px 10px;font-size:15px;color:var(--muted)}
+.hero-tags b{color:var(--fg)}
+@media (min-width:760px){.land-hero{padding-block:40px 24px}.hero-card{padding:0 44px 40px}.bunting{margin:0 -44px 14px;height:96px}}
+@media (prefers-reduced-motion:reduce){.flag,.hero-title svg{animation:none}}
+</style>
+
+<div class="quiltbg" aria-hidden="true" hidden></div>
+<div class="patchbg" aria-hidden="true" hidden></div>
+<div class="photobg" aria-hidden="true" hidden></div>
+<div id="app"></div>
+<div id="sheet-root" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + Math.random().toString(36).slice(2, 9);
+const r3 = n => Math.round(n * 1000) / 1000;
+const pad = n => String(n).padStart(2, '0');
+const _t = new Date();
+const TODAY = `${_t.getFullYear()}-${pad(_t.getMonth()+1)}-${pad(_t.getDate())}`;
+
+const FR = {'½':'1/2','¼':'1/4','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
+function parseQty(s){
+  s = String(s ?? '').trim().replace(/[½¼¾⅛⅜⅝⅞]/g, m => ' ' + FR[m]).replace(/yds?|yards?/i, '');
+  if (!s.trim()) return NaN;
+  let total = 0;
+  for (const part of s.split(/\s+/).filter(Boolean)) {
+    if (part.includes('/')) { const [a, b] = part.split('/').map(Number); if (!b) return NaN; total += a / b; }
+    else { const v = parseFloat(part); if (isNaN(v)) return NaN; total += v; }
+  }
+  return isFinite(total) ? r3(total) : NaN;
+}
+const EIGHTHS = {1:'⅛',2:'¼',3:'⅜',4:'½',5:'⅝',6:'¾',7:'⅞'};
+function fmtNum(n){
+  n = Number(n) || 0;
+  const e = Math.round(n * 8), w = Math.floor(e / 8), rem = e % 8;
+  if (!rem) return String(w);
+  return (w ? w + ' ' : '') + EIGHTHS[rem];
+}
+function fmtDate(d, withYear){
+  if (!d) return '—';
+  const dt = new Date(d + 'T12:00:00');
+  const opts = {month:'short', day:'numeric'};
+  if (withYear || dt.getFullYear() !== _t.getFullYear()) opts.year = 'numeric';
+  return dt.toLocaleDateString('en-US', opts);
+}
+function took(a, b){
+  if (!a || !b) return '';
+  const d = Math.round((new Date(b) - new Date(a)) / 864e5);
+  if (d < 14) return `Took ${d} day${d === 1 ? '' : 's'}`;
+  if (d < 70) return `Took ${Math.round(d / 7)} weeks`;
+  return `Took about ${Math.round(d / 30)} months`;
+}
+
+/* ---------- icons ---------- */
+const ic = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = {
+  stash: ic('<path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/>'),
+  projects: ic('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'),
+  shop: ic('<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'),
+  plus: ic('<path d="M12 5v14M5 12h14"/>'),
+  search: ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  filter: ic('<path d="M4 6h16M7 12h10M10 18h4"/>'),
+  menu: ic('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  back: ic('<path d="m15 18-6-6 6-6"/>'),
+  close: ic('<path d="M6 6l12 12M18 6 6 18"/>'),
+  camera: ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  trash: ic('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  edit: ic('<path d="M4 20h4L19 9l-4-4L4 16v4Z"/>'),
+  up: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  down: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  check: ic('<path d="m5 12 5 5 9-10"/>'),
+  sun: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  moon: ic('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>'),
+  spool: ic('<rect x="5" y="2.5" width="14" height="3" rx="1"/><rect x="5" y="18.5" width="14" height="3" rx="1"/><path d="M7.5 5.5v13M16.5 5.5v13M7.5 8.5l9 2.5M7.5 12.5l9 2.5"/>'),
+};
+
+/* ---------- fabric swatches (stand-ins for real fabric photos) ---------- */
+function swatchCss(s){
+  if (!s) s = {p:'solid', c1:'#C9CCD3'};
+  const {p, c1, c2 = '#fff', c3 = '#888', c4 = '#444', bg = '#fff'} = s;
+  switch (p) {
+    case 'dots': return `background-color:${bg};background-image:radial-gradient(${c1} 22%,transparent 25%);background-size:12px 12px`;
+    case 'stripes': return `background:repeating-linear-gradient(90deg,${c1} 0 8px,${c2} 8px 16px)`;
+    case 'gingham': return `background-color:#fff;background-image:linear-gradient(90deg,${c1}88 50%,transparent 50%),linear-gradient(${c1}88 50%,transparent 50%);background-size:14px 14px`;
+    case 'plaid': return `background-color:${c1};background-image:repeating-linear-gradient(0deg,${c2}99 0 3px,transparent 3px 14px),repeating-linear-gradient(90deg,${c2}99 0 3px,transparent 3px 14px)`;
+    case 'floral': return `background-color:${bg};background-image:radial-gradient(circle at 30% 30%,${c1} 0 18%,transparent 20%),radial-gradient(circle at 75% 72%,${c2} 0 13%,transparent 15%);background-size:24px 24px`;
+    case 'blocks': return `background:conic-gradient(${c1} 0 25%,${c2} 0 50%,${c3} 0 75%,${c4} 0);background-size:22px 22px`;
+    case 'quilted': return `background-color:${bg};background-image:repeating-linear-gradient(45deg,${c1} 0 1px,transparent 1px 10px),repeating-linear-gradient(-45deg,${c1} 0 1px,transparent 1px 10px)`;
+    case 'stars': return `background-color:${bg};background-image:radial-gradient(${c1} 15%,transparent 18%),radial-gradient(${c2} 10%,transparent 13%);background-size:18px 18px;background-position:0 0,9px 9px`;
+    default: return `background:${c1}`;
+  }
+}
+const PRESETS = [
+  {p:'dots', c1:'#ffffff', bg:'#5B7DB1'}, {p:'floral', c1:'#E86A92', c2:'#7DB46C', bg:'#FBEFF3'},
+  {p:'stripes', c1:'#2E6F73', c2:'#E9E4D4'}, {p:'gingham', c1:'#3A6EA5'}, {p:'solid', c1:'#D9A441'},
+  {p:'plaid', c1:'#7A2E2E', c2:'#E7C873'}, {p:'stars', c1:'#F4C542', c2:'#ffffff', bg:'#2B3A55'},
+];
+function patchwork(swatches, cols = 6, rows = 4, bgSw, stagger){
+  if (!swatches.length) swatches = [{p:'quilted', c1:'#c6cbd6', bg:'#e6e9ef'}];
+  let h = `<div class="patch" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">`;
+  let k = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const alt = (r + c) % 2 === 1 && bgSw;
+    // stagger: squares are laid down from the top-left corner outwards (diagonal order), for the Finished animation.
+    h += `<span style="${stagger ? `--i:${r + c};` : ''}${swatchCss(alt ? bgSw : swatches[(k++) % swatches.length])}"></span>`;
+  }
+  return h + '</div>';
+}
+
+/* ---------- project types (from "Quilt my stash") ---------- */
+const COMP = {
+  precut:{label:'Precut / yardage', unit:'precuts'}, background:{label:'Background', unit:'yards'},
+  backing:{label:'Backing', unit:'yards'}, border:{label:'Border', unit:'yards'}, binding:{label:'Binding', unit:'yards'},
+  interfacing:{label:'Interfacing', unit:'yards'}, batting:{label:'Batting', unit:'yards'},
+  zipper:{label:'Zipper', unit:'each'}, other:{label:'Other', unit:'each'},
+};
+const QUILTISH = {precut:'req', background:'opt', backing:'req', border:'opt', binding:'opt', interfacing:'opt', batting:'req'};
+const TYPES = {
+  quilt:{label:'Quilt', block:true, comps:QUILTISH},
+  runner:{label:'Table runner', block:true, comps:QUILTISH},
+  pillow:{label:'Pillow', block:true, comps:QUILTISH},
+  bag:{label:'Bag', block:false, comps:{precut:'req', background:'opt', backing:'req', binding:'opt', interfacing:'opt', batting:'req', zipper:'opt', other:'opt'}},
+  other:{label:'Other', block:true, comps:{precut:'opt', background:'opt', backing:'opt', border:'opt', binding:'opt', interfacing:'opt', batting:'opt', zipper:'opt', other:'opt'}},
+};
+const STATUS = {planned:'Planned', in_progress:'In progress', finished:'Finished'};
+const PRECUT_TYPES = ['Jelly Roll','Charm Pack','Layer Cake','Fat Quarter','Fat Eighth','Fat Quarter Petite','Jolly Bar','Honey Bun'];
+const FABRIC_TYPES = ['Cotton','Flannel','Minky','Batik','Linen','Wide backing','Batting','Canvas'];
+
+/* ---------- sample data ---------- */
+function seed(){
+  const cats = ['Christmas','Children','Patriotic','Floral','Neutrals','Fall'].map((n, i) => ({id:'c' + i, name:n}));
+  const C = n => cats.find(c => c.name === n).id;
+  const fabrics = [
+    {id:'f1', kind:'precut', precutType:'Charm Pack', name:'', collection:'Laguna Sunrise', maker:'Moda', qty:2, cats:[C('Floral')], notes:'Bought at the spring guild sale.', dateAdded:'2026-04-12', swatch:{p:'floral', c1:'#F2A65A', c2:'#3FA7B5', bg:'#FCE8D0'}},
+    {id:'f2', kind:'precut', precutType:'Jelly Roll', name:'', collection:'Stars & Stripes', maker:'Moda', qty:1, cats:[C('Patriotic')], notes:'', dateAdded:'2026-06-01', swatch:{p:'stripes', c1:'#B8312F', c2:'#F4F1E8'}},
+    {id:'f3', kind:'precut', precutType:'Layer Cake', name:'', collection:'Winter Wonderland', maker:'Riley Blake', qty:1, cats:[C('Christmas')], notes:'', dateAdded:'2025-11-28', swatch:{p:'stars', c1:'#ffffff', c2:'#D9E8DF', bg:'#2F6B4F'}},
+    {id:'f4', kind:'precut', precutType:'Fat Quarter', name:'', collection:'Kona Solids – Brights', maker:'Robert Kaufman', qty:12, cats:[C('Children')], notes:'Assorted bright solids.', dateAdded:'2026-02-20', swatch:{p:'blocks', c1:'#E94F64', c2:'#F6C445', c3:'#3BA2D8', c4:'#5BBF6A'}},
+    {id:'f5', kind:'yardage', name:'Navy flannel', fabricType:'Flannel', collection:'', maker:'Shannon Fabrics', qty:3, cats:[C('Children')], notes:'', dateAdded:'2026-03-05', swatch:{p:'plaid', c1:'#22325A', c2:'#5D7BC0'}},
+    {id:'f6', kind:'yardage', name:'Cream tonal background', fabricType:'Cotton', collection:'Bella Solids', maker:'Moda', qty:4.5, cats:[C('Neutrals')], notes:'Goes with almost everything.', dateAdded:'2026-01-15', swatch:{p:'dots', c1:'#E3D9BF', bg:'#F6F1E3'}},
+    {id:'f7', kind:'yardage', name:'Red gingham', fabricType:'Cotton', collection:'', maker:'', qty:0.75, cats:[C('Christmas'), C('Patriotic')], notes:'', dateAdded:'2025-12-02', swatch:{p:'gingham', c1:'#C8312B'}},
+    {id:'f8', kind:'yardage', name:'Grey dots wide backing', fabricType:'Wide backing', collection:'108" wide', maker:'Riley Blake', qty:2.25, cats:[C('Neutrals')], notes:'', dateAdded:'2026-07-19', swatch:{p:'dots', c1:'#ffffff', bg:'#8A8F99'}},
+    {id:'f9', kind:'precut', precutType:'Honey Bun', name:'', collection:'Harvest Moon', maker:'Windham', qty:1, cats:[C('Fall')], notes:'', dateAdded:'2026-09-30', swatch:{p:'floral', c1:'#C46A2B', c2:'#6B8E3D', bg:'#F3DFC1'}},
+    {id:'f10', kind:'yardage', name:'Warm & Natural batting', fabricType:'Batting', collection:'', maker:'The Warm Company', qty:3, cats:[], notes:'Off the 90" roll.', dateAdded:'2026-05-10', swatch:{p:'quilted', c1:'#D5CDB8', bg:'#F1ECE0'}},
+    {id:'f11', kind:'yardage', name:'Blush minky', fabricType:'Minky', collection:'Cuddle', maker:'Shannon Fabrics', qty:1.5, cats:[C('Children')], notes:'', dateAdded:'2026-10-11', swatch:{p:'solid', c1:'#F0B9C6'}},
+  ];
+  const A = (fabricId, qty, extra) => Object.assign({id:uid('a'), fabricId, qty}, extra || {});
+  const K = (component, qtyNeeded, allocs, extra) => Object.assign({id:uid('k'), component, label:'', unit:COMP[component].unit, qtyNeeded, required:true, allocs}, extra || {});
+  const snap = (label, swatch, qtyDeducted) => ({snapshot:{label, swatch}, qtyDeducted});
+  const projects = [
+    {id:'p1', name:'Sunrise Lap Quilt', type:'quilt', status:'in_progress', finishedSize:'60" x 72"', blockSize:'12"', dateStarted:'2026-09-14', dateFinished:null, updated:'2026-11-12',
+      components:[K('precut', 2, [A('f1', 2)]), K('background', 2.5, [A('f6', 2.5)], {required:false}), K('backing', 4, [A('f8', 2.25)]), K('binding', 0.5, [], {required:false}), K('batting', 2, [A('f10', 2)])],
+      notes:[{id:uid('n'), body:'Ohio Star pattern from the guild book. 30 blocks, 5 across and 6 down.', created:'2026-09-14'}, {id:uid('n'), body:'The grey dots are a little short for the backing. Maybe piece in a strip of leftover charms?', created:'2026-10-02'}],
+      photos:[], mainPhotoId:null},
+    {id:'p6', name:"Baby Bear Quilt", type:'quilt', status:'in_progress', finishedSize:'40" x 40"', blockSize:'8"', dateStarted:'2026-10-28', dateFinished:null, updated:'2026-11-18',
+      components:[K('precut', 6, [A('f4', 6)]), K('background', 1.5, [A('f6', 1.5)], {required:false}), K('backing', 1.75, [A('f11', 1.5)]), K('border', 0.75, [], {required:false}), K('binding', 0.5, [A('f5', 0.5)], {required:false}), K('batting', 1.5, [])],
+      notes:[{id:uid('n'), body:'For the new baby in March. Keep it soft, minky on the back.', created:'2026-10-28'}], photos:[], mainPhotoId:null},
+    {id:'p2', name:'Fourth of July Table Runner', type:'runner', status:'planned', finishedSize:'16" x 48"', blockSize:'8"', dateStarted:null, dateFinished:null, updated:'2026-10-20',
+      components:[K('precut', 1, [A('f2', 1)]), K('backing', 0.75, []), K('binding', 0.5, [A('f7', 0.5)], {required:false}), K('batting', 0.75, [A('f10', 0.75)])],
+      notes:[], photos:[], mainPhotoId:null},
+    {id:'p3', name:'Christmas Pillow', type:'pillow', status:'planned', finishedSize:'18" x 18"', blockSize:'', dateStarted:null, dateFinished:null, updated:'2026-11-02',
+      components:[K('precut', 1, [A('f3', 1)]), K('backing', 0.5, [A('f7', 0.5)]), K('batting', 0.5, [])],
+      notes:[{id:uid('n'), body:'Gift for the neighbors. Envelope back.', created:'2026-11-02'}], photos:[], mainPhotoId:null},
+    {id:'p4', name:"Grandkids' Flannel Quilt", type:'quilt', status:'finished', finishedSize:'50" x 60"', blockSize:'10"', dateStarted:'2026-05-02', dateFinished:'2026-08-20', updated:'2026-08-20',
+      components:[
+        K('precut', 8, [A(null, 8, snap('Fat Quarter – Woodland Friends', {p:'floral', c1:'#7A9A5B', c2:'#C77D3A', bg:'#EFE6D2'}, 8))]),
+        K('backing', 3, [A(null, 3, snap('Navy flannel', {p:'plaid', c1:'#22325A', c2:'#5D7BC0'}, 3))]),
+        K('binding', 0.5, [A(null, 0.5, snap('Red gingham', {p:'gingham', c1:'#C8312B'}, 0.5))], {required:false}),
+        K('batting', 2, [A(null, 2, snap('Warm & Natural batting', {p:'quilted', c1:'#D5CDB8', bg:'#F1ECE0'}, 2))])],
+      notes:[{id:uid('n'), body:'Gave it to them at the lake. Washed up beautifully.', created:'2026-08-24'}], photos:[], mainPhotoId:null},
+    {id:'p5', name:'Farmers Market Tote', type:'bag', status:'finished', finishedSize:'15" x 16" x 4"', blockSize:'', dateStarted:'2026-03-10', dateFinished:'2026-03-22', updated:'2026-03-22',
+      components:[
+        K('precut', 1, [A(null, 1, snap('Charm Pack – Picnic Plaid', {p:'plaid', c1:'#D8573C', c2:'#F5E6C8'}, 1))]),
+        K('backing', 1, [A(null, 1, snap('Natural canvas', {p:'solid', c1:'#D8CBB0'}, 1))]),
+        K('interfacing', 1, [A(null, 1, snap('Fusible fleece', {p:'solid', c1:'#EEEEEE'}, 1))], {required:false}),
+        K('batting', 0.5, [A(null, 0.5, snap('Warm & Natural batting', {p:'quilted', c1:'#D5CDB8', bg:'#F1ECE0'}, 0.5))]),
+        K('zipper', 1, [], {required:false, qtyNeeded:0})],
+      notes:[], photos:[], mainPhotoId:null},
+  ];
+  return {v:3, signedIn:false, categories:cats, fabrics, projects, shopDone:{}};
+}
+
+const KEY = 'sewing-stash-prototype';
+function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 3 ? s : null; } catch (e) { return null; } }
+let S = load() || seed();
+S.shopDone = S.shopDone || {};   // shopping-list ticks, kept on the device so a lost signal doesn't lose them
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('Too many photos to keep after a refresh in this prototype'); }
+}
+
+/* ---------- derived values ---------- */
+const fab = id => S.fabrics.find(f => f.id === id);
+const proj = id => S.projects.find(p => p.id === id);
+const catName = id => (S.categories.find(c => c.id === id) || {}).name || '';
+const active = p => p.status !== 'finished';
+function spokenFor(fid){
+  let t = 0;
+  for (const p of S.projects) if (active(p)) for (const k of p.components) for (const a of k.allocs) if (a.fabricId === fid) t += a.qty;
+  return r3(t);
+}
+function fabricProjects(fid){
+  return S.projects.filter(p => active(p) && p.components.some(k => k.allocs.some(a => a.fabricId === fid)));
+}
+function fabTitle(f){ return f.kind === 'precut' ? (f.collection || f.name || f.precutType) : f.name; }
+function fabKicker(f){ return f.kind === 'precut' ? f.precutType : 'Yardage' + (f.fabricType ? ' · ' + f.fabricType : ''); }
+function fabLabel(f){ return f.kind === 'precut' ? `${f.precutType} – ${fabTitle(f)}` : f.name; }
+function fabQty(f, n){
+  if (f.kind === 'yardage') return fmtNum(n) + ' yd';
+  const t = f.precutType || '';
+  if (/^Fat/.test(t)) return `${fmtNum(n)} ${t.toLowerCase()}${n === 1 ? '' : 's'}`;
+  return `${fmtNum(n)} ${n === 1 ? 'pack' : 'packs'}`;
+}
+// How much of a fabric is short across all projects (spoken for more than she has), or 0.
+const shortBy = f => Math.max(0, r3(spokenFor(f.id) - f.qty));
+// Amount set aside for one item, in the fabric's own words when we know the fabric ("2 packs", "1 ½ yd").
+const allocQty = (a, k) => { const x = a.fabricId && fab(a.fabricId); return x ? fabQty(x, a.qty) : unitQty(a.qty, k.unit); };
+// Form errors sit under their field: ui.formErr = {f:'field-id', m:'message'}.
+const errMsg = id => ui.formErr && ui.formErr.f === id ? `<p class="err" id="${id}-err">${esc(ui.formErr.m)}</p>` : '';
+const errAttr = id => ui.formErr && ui.formErr.f === id ? `aria-invalid="true" aria-describedby="${id}-err"` : '';
+function focusErr(){ const id = ui.formErr && ui.formErr.f; if (id) setTimeout(() => { const el = $('#' + id); if (el) { el.focus(); el.scrollIntoView({block:'center'}); } }, 0); }
+function unitQty(n, unit){
+  if (unit === 'yards') return fmtNum(n) + ' yd';
+  if (unit === 'precuts') return `${fmtNum(n)} precut${n === 1 ? '' : 's'}`;
+  return fmtNum(n);
+}
+const compLabel = k => k.component === 'other' && k.label ? k.label : COMP[k.component].label;
+const assigned = k => r3(k.allocs.reduce((t, a) => t + a.qty, 0));
+const missing = k => Math.max(0, r3(k.qtyNeeded - assigned(k)));
+function progress(p){
+  const total = p.components.length;
+  const covered = p.components.filter(k => k.qtyNeeded > 0 && missing(k) === 0).length;
+  return {total, covered, still:p.components.filter(k => !(k.qtyNeeded > 0 && missing(k) === 0))};
+}
+function projSwatches(p){
+  const out = [];
+  let bg = null;
+  for (const k of p.components) for (const a of k.allocs) {
+    const f = a.fabricId && fab(a.fabricId);
+    const sw = f ? f.swatch : a.snapshot && a.snapshot.swatch;
+    if (!sw) continue;
+    if (k.component === 'background' && !bg) bg = sw; else if (k.component !== 'batting') out.push(sw);
+  }
+  return {list:out, bg};
+}
+function projImage(p, cols, rows, stagger){
+  const ph = p.photos.find(x => x.id === p.mainPhotoId);
+  if (ph) return `<img src="${ph.src}" alt="${esc(p.name)}">`;
+  const s = projSwatches(p);
+  return patchwork(s.list, cols, rows, s.bg, stagger);
+}
+const hasPhoto = p => p.photos.some(x => x.id === p.mainPhotoId);
+const touch = p => { p.updated = TODAY; };
+
+/* ---------- UI state ---------- */
+const ui = {
+  stash:{q:'', kind:'', cats:[], precutType:'', maker:'', amount:'', used:'', sort:'added', dir:'desc'},
+  projects:{view:'ongoing', q:'', status:'', type:'', short:false, sort:'updated'},
+  editItems:{}, editingNote:null, form:null, formFor:null, pick:null, lastRoute:null,
+};
+
+/* ---------- shell ---------- */
+function navItems(on){
+  return [['stash','Stash',I.stash],['projects','Projects',I.projects],['shopping','Shopping',I.shop]]
+    .map(([h, l, i]) => `<a href="#${h}" class="${on === h ? 'on' : ''}" ${on === h ? 'aria-current="page"' : ''}>${i}<span>${l}</span></a>`).join('');
+}
+function ribbon(){
+  return `<div class="ribbon"><div class="wrap ribbon-in"><span><b>Prototype</b> · sample data, kept only on this device</span><button class="linkbtn" data-act="askReset">Reset sample data</button></div></div>`;
+}
+function shell(content, on){
+  return `${ribbon()}
+  <header class="top"><div class="wrap top-in">
+    <a class="brand" href="#stash">${I.spool}<span>Quilt My Stash</span></a>
+    <nav class="tabs" aria-label="Main">${navItems(on)}</nav>
+    ${themeBtn()}
+    <button class="iconbtn" data-act="menu" aria-label="Menu">${I.menu}</button>
+  </div></header>
+  <main class="wrap main">${content}</main>
+  <nav class="bottom" aria-label="Main">${navItems(on)}</nav>`;
+}
+/* ---------- light / dark mode ---------- */
+const HOST_THEME = document.documentElement.getAttribute('data-theme');
+let themePref = 'auto';
+try { themePref = localStorage.getItem('sewing-stash-theme') || 'auto'; } catch (e) {}
+function isDark(){
+  const t = document.documentElement.getAttribute('data-theme');
+  return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function applyTheme(pref){
+  themePref = pref;
+  const root = document.documentElement;
+  if (pref === 'auto') { if (HOST_THEME) root.setAttribute('data-theme', HOST_THEME); else root.removeAttribute('data-theme'); }
+  else root.setAttribute('data-theme', pref);
+  try { localStorage.setItem('sewing-stash-theme', pref); } catch (e) {}
+}
+function themeBtn(){
+  const dark = isDark();
+  return `<button class="iconbtn" data-act="toggleTheme" aria-label="Switch to ${dark ? 'light' : 'dark'} mode" title="Switch to ${dark ? 'light' : 'dark'} mode">${dark ? I.sun : I.moon}</button>`;
+}
+function themeChoice(){
+  return `<div class="field"><span class="lbl">Appearance</span><div class="seg" role="group" aria-label="Appearance">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button class="${themePref === v ? 'on' : ''}" data-act="setTheme" data-v="${v}">${l}</button>`).join('')}</div><span class="hint">Automatic follows your phone's setting.</span></div>
+  <div class="field"><span class="lbl">Background</span><div class="seg two" role="group" aria-label="Background">${[['photos', 'Quilt photos'], ['quilt', 'Patchwork'], ['stitch', 'Stitching'], ['plain', 'Plain']].map(([v, l]) => `<button class="${bgPref === v ? 'on' : ''}" data-act="setBg" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+}
+applyTheme(themePref);
+
+/* ---------- page background: quilt / stitching / plain ---------- */
+const QUILT_FABRICS = [
+  {p:'dots', c1:'#E3D9BF', bg:'#F6F1E3'}, {p:'floral', c1:'#F2A65A', c2:'#3FA7B5', bg:'#FCE8D0'},
+  {p:'dots', c1:'#ffffff', bg:'#5B7DB1'}, {p:'floral', c1:'#E86A92', c2:'#7DB46C', bg:'#FBEFF3'},
+  {p:'gingham', c1:'#C8312B'}, {p:'stars', c1:'#ffffff', c2:'#D9E8DF', bg:'#2F6B4F'}, {p:'stripes', c1:'#2E6F73', c2:'#E9E4D4'},
+];
+const PUBLIC = ['landing', 'signin', 'signup', 'forgot', 'check-email'];
+// Photos of Mom's quilts, one per main page (files in prototype/images/).
+const PAGE_PHOTOS = {
+  welcome:'images/quilt-flowers-navy.jpg', stash:'images/quilt-triangles.jpg',
+  projects:'images/quilt-flowers-navy.jpg', shopping:'images/quilt-triangles.jpg',
+};
+function photoFor(r){
+  if (PUBLIC.includes(r)) return PAGE_PHOTOS.welcome;
+  if (r === 'stash' || r.startsWith('fabric-')) return PAGE_PHOTOS.stash;
+  if (r === 'shopping') return PAGE_PHOTOS.shopping;
+  return PAGE_PHOTOS.projects;
+}
+function updatePhotoBg(){
+  const el = $('.photobg');
+  el.hidden = bgPref !== 'photos';
+  document.body.classList.toggle('has-photo', !el.hidden);
+  if (!el.hidden) el.style.backgroundImage = `url("${photoFor(ui.lastRoute || currentRoute())}")`;
+}
+let bgPref = 'photos';
+try { bgPref = localStorage.getItem('sewing-stash-background') || 'photos'; } catch (e) {}
+function drawQuilt(){
+  const el = $('.patchbg');
+  if (el.hidden) return;
+  const size = 68, cols = Math.ceil(innerWidth / size) + 1, rows = Math.ceil(innerHeight / size) + 1;
+  el.style.gridTemplateColumns = `repeat(${cols},${size}px)`;
+  el.style.gridAutoRows = size + 'px';
+  let h = '';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const ring = Math.abs(c % 12 - 6) + Math.abs(r % 12 - 6);   // diamond rings, like a Trip Around the World quilt
+    h += `<span style="${swatchCss(QUILT_FABRICS[ring % QUILT_FABRICS.length])}"></span>`;
+  }
+  el.innerHTML = h;
+}
+function applyBg(pref){
+  bgPref = pref;
+  $('.quiltbg').hidden = pref !== 'stitch';
+  $('.patchbg').hidden = pref !== 'quilt';
+  drawQuilt();
+  updatePhotoBg();
+}
+let quiltT;
+addEventListener('resize', () => { clearTimeout(quiltT); quiltT = setTimeout(drawQuilt, 150); });
+applyBg(bgPref);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themePref === 'auto' && ui.lastRoute) rerender(); });
+
+function publicShell(content){
+  return `${ribbon()}
+  <header class="top"><div class="wrap top-in">
+    <a class="brand" href="#landing">${I.spool}<span>Quilt My Stash</span></a>
+    ${themeBtn()}
+    <a class="btn quiet" href="#signin">Sign in</a>
+  </div></header>
+  <main class="wrap main" style="padding-bottom:60px">${content}</main>`;
+}
+
+/* ---------- landing & sign in ---------- */
+function miniFabric(f){
+  const sp = spokenFor(f.id);
+  return `<div style="display:flex;gap:10px;align-items:center"><span class="swatch" style="width:40px;height:40px;${swatchCss(f.swatch)}"></span><span style="flex:1;min-width:0"><b>${esc(fabTitle(f))}</b><br><span class="muted">${esc(fabKicker(f))} · have ${fabQty(f, f.qty)}${sp ? `, ${fabQty(f, sp)} spoken for` : ''}</span></span></div>`;
+}
+/* Landing "look inside" cards. All four share one layout so they line up: a picture area of the same
+   height, a heading, and a short line of text. Each picture does something when tapped. Nothing here
+   changes the saved data. */
+let peekSw = -1;
+function peekCard(cls, pic, title, text){
+  return `<article class="pk ${cls}"><div class="pk-pic">${pic}</div><h3>${title}</h3><p class="pk-text">${text}</p></article>`;
+}
+function peekStash(){
+  const list = S.fabrics.slice(0, 7);
+  if (peekSw < 0) peekSw = Math.max(0, list.findIndex(x => x.qty - spokenFor(x.id) > 0));
+  const f = list[Math.min(peekSw, list.length - 1)];
+  const fan = `<div class="fan" role="group" aria-label="Sample fabrics">${list.map((x, i) => `<button class="fan-sw ${i === peekSw ? 'on' : ''}" style="${swatchCss(x.swatch)}" data-act="peekSw" data-i="${i}" aria-label="${esc(fabTitle(x))}" aria-pressed="${i === peekSw}"></button>`).join('')}</div>`;
+  return peekCard('pk-stash', fan, 'Every fabric you own',
+    `<span aria-live="polite"><b>${esc(fabTitle(f))}:</b> ${fabQty(f, f.qty)}, ${fabQty(f, Math.max(0, r3(f.qty - spokenFor(f.id))))} free.</span> Tap another fabric.`);
+}
+function peekProject(p){
+  const pr = progress(p), sw = projSwatches(p);
+  const still = pr.still.map(k => compLabel(k).toLowerCase());
+  const pic = `${patchwork(sw.list, 8, 4, sw.bg)}<div class="pk-band"><div class="bar"><i style="--w:${Math.round(pr.covered / pr.total * 100)}%"></i></div><b>${pr.covered} of ${pr.total}</b></div>`;
+  return peekCard('pk-proj', pic, 'Plan your quilts',
+    `<b>${esc(p.name)}</b> has fabric for ${pr.covered} of ${pr.total} items.${still.length ? ` Still needs ${esc(still.join(' and '))}.` : ''}`);
+}
+function peekShopping(){
+  const items = [];
+  S.projects.filter(active).forEach(p => p.components.forEach(k => { if (k.qtyNeeded > 0 && missing(k) > 0) items.push(k); }));
+  const pic = `<ul class="pad">${items.slice(0, 3).map(k => `<li><label><input type="checkbox" data-change="peekTick"><span><b>${unitQty(missing(k), k.unit)}</b> ${esc(compLabel(k).toLowerCase())}</span></label></li>`).join('')}</ul>`;
+  return peekCard('pk-shop', pic, 'Take the list to the shop',
+    'Everything your projects still need, in one list. Tick things off as you buy them.');
+}
+function peekNotes(){
+  const done = S.projects.find(p => p.status === 'finished' && p.notes.length) || S.projects[0];
+  const n = done.notes[0];
+  return peekCard('pk-notes', `<img src="images/quilt-triangles.jpg" alt="A finished quilt">`, 'Photos and notes',
+    `<b>${esc(done.name)}${done.dateFinished ? ', finished ' + fmtDate(done.dateFinished) : ''}.</b>${n ? ` <i>“${esc(n.body)}”</i>` : ''}`);
+}
+function peekReveal(){
+  const box = $('#peek');
+  if (!box || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  box.classList.add('js');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); io.unobserve(e.target); } }), {threshold:.2});
+  box.querySelectorAll('.pk').forEach(el => io.observe(el));
+}
+/* A string of fabric flags made from the stash swatches. The string sags as a curve and each flag hangs
+   from the point on the curve above it: y = 4·sag·t·(1−t). */
+function bunting(){
+  const n = 13, sag = 22, sws = S.fabrics.map(f => f.swatch).concat(PRESETS);
+  let flags = '';
+  for (let i = 0; i < n; i++) {
+    const t = (i + .5) / n, y = 4 * sag * t * (1 - t);
+    flags += `<span class="flag" style="left:${(t * 100).toFixed(2)}%;top:${(y + 2).toFixed(1)}px;animation-delay:-${(i * .37).toFixed(2)}s;${swatchCss(sws[i % sws.length])}"></span>`;
+  }
+  return `<div class="bunting" aria-hidden="true"><svg viewBox="0 0 100 ${sag * 2}" preserveAspectRatio="none" style="height:${sag * 2}px"><path d="M0 1 Q50 ${sag * 2 + 1} 100 1"/></svg>${flags}</div>`;
+}
+function pageLanding(){
+  const p = S.projects.find(x => active(x) && x.components.length) || S.projects[0];
+  return publicShell(`
+  <section class="land-hero">
+    <div class="hero-card">
+      ${bunting()}
+      <h1 class="hero-title"><span>Quilt My Stash<svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 70 3, 140 13, 210 6 S 290 7, 297 5"/></svg></span></h1>
+      <p class="hero-lede">Your fabric, the quilts you're working on, and a list of what to pick up next time you're at the shop.</p>
+      <div class="hero-btns"><a class="btn primary" href="#signin">Sign in</a><a class="btn" href="#signup">Create account</a></div>
+      <div class="hero-tags"><span>Precuts <b>&amp;</b> yardage</span><span>Fractions like <b>1 ¾ yd</b></span><span>Works on your phone</span></div>
+    </div>
+  </section>
+  <section class="section">
+    <h2>A look inside</h2>
+    <div class="peek" id="peek">
+      ${peekStash()}
+      ${peekProject(p)}
+      ${peekShopping()}
+      ${peekNotes()}
+    </div>
+  </section>
+  <section class="card section"><h3>Put it on your phone's home screen</h3>
+    <p><b>iPhone:</b> tap Share, then "Add to Home Screen".<br><b>Android:</b> tap the ⋮ menu, then "Install app".</p></section>`);
+}
+function pageAuth(mode){
+  const up = mode === 'signup';
+  return publicShell(`
+  <div class="auth card">
+    <h1>${up ? 'Create your account' : 'Welcome back'}</h1>
+    <button class="btn gbtn block" data-act="fakeSignIn"><span class="gmark">G</span> Continue with Google</button>
+    <div class="or">or</div>
+    <form class="form" data-submit="${up ? 'emailSignUp' : 'fakeSignIn'}">
+      ${up ? `<div class="field"><label for="au-name">Your name</label><input id="au-name" autocomplete="name"></div>` : ''}
+      <div class="field"><label for="au-email">Email</label><input id="au-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label for="au-pw">Password</label><input id="au-pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}">
+        ${up ? '' : '<a href="#forgot" style="display:inline-flex;align-items:center;min-height:44px;width:fit-content">Forgot your password?</a>'}</div>
+      <button class="btn primary block" type="submit">${up ? 'Create account' : 'Sign in'}</button>
+    </form>
+    <p class="muted">${up ? 'Already have an account? <a href="#signin">Sign in</a>' : 'New here? <a href="#signup">Create an account</a>'}</p>
+    <p class="muted" style="font-size:14px">${up ? 'Prototype: "Create account" shows the "Check your email" step; Google signs you in.' : 'Prototype: any button signs you in.'} Nothing you type is checked or sent anywhere.</p>
+  </div>`);
+}
+function pageForgot(){
+  return publicShell(`
+  <div class="auth card">
+    <a class="back" href="#signin">${I.back} Sign in</a>
+    <h1>Forgot your password?</h1>
+    <p>Type the email you signed up with. We'll send you a link to choose a new password.</p>
+    <form class="form" data-submit="forgot">
+      <div class="field"><label for="fp-email">Email</label><input id="fp-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      <button class="btn primary block" type="submit">Send me a link</button>
+    </form>
+    <p class="sent-note" id="fp-note" role="status"></p>
+    <p class="muted" style="font-size:14px">Prototype: no email is really sent.</p>
+  </div>`);
+}
+function pageCheckEmail(){
+  const email = ui.checkEmail || 'your email';
+  return publicShell(`
+  <div class="auth card">
+    <div class="mailmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 7 8.5-7"/></svg></div>
+    <h1 style="text-align:center">Check your email</h1>
+    <p>We've sent a link to</p>
+    <p class="sent-to"><b>${esc(email)}</b></p>
+    <p>Tap the link in that email to finish signing up. It works for 24 hours.</p>
+    <p class="muted">Can't find it? Look in your spam or junk folder too.</p>
+    <button class="btn block" id="ce-resend" data-act="resendConfirm">Send it again</button>
+    <p class="sent-note" id="ce-note" role="status"></p>
+    <a class="btn block" href="#signin">Back to sign in</a>
+    <button class="btn primary block" data-act="fakeConfirm">Pretend I tapped the link</button>
+    <p class="muted" style="font-size:14px">Prototype: no email is really sent. The green button shows what happens after she taps the link: she's signed in and goes to her stash.</p>
+  </div>`);
+}
+
+/* ---------- stash ---------- */
+const STASH_SORTS = {added:'Date added', name:'Name', kind:'Kind', collection:'Collection', maker:'Maker', qty:'How much you have', spoken:'Spoken for', avail:'Free'};
+// On phones the sort lives inside the Filters sheet, so search and Filters share one row above the fabric.
+const stashSortSelect = id => `<select class="sel" id="${id}" data-change="stashSort" aria-label="Sort by">${Object.entries(STASH_SORTS).map(([k, l]) => `<option value="${k}" ${ui.stash.sort === k ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>`;
+function pageStash(){
+  const f = ui.stash;
+  return shell(`
+  <div class="page-head"><div><h1>Stash</h1><p class="sub" id="stash-count"></p></div><a class="btn primary" href="#fabric-new">${I.plus} Add fabric</a></div>
+  <div class="filterbar tight">
+    <label class="search">${I.search}<input id="stash-q" type="search" placeholder="Search your fabric" value="${esc(f.q)}" data-input="stashQ" aria-label="Search fabric, collection, maker or category"></label>
+    <button class="btn" data-act="stashFilters">${I.filter} Filters <span id="stash-badge"></span></button>
+    <div class="sortbox">
+      ${stashSortSelect('stash-sort')}
+      <button class="iconbtn" data-act="stashDir" aria-label="Reverse order" id="stash-dir">${f.dir === 'asc' ? I.up : I.down}</button>
+    </div>
+  </div>
+  <div class="chips" id="stash-chips"></div>
+  <div id="stash-list"></div>`, 'stash');
+}
+function filteredFabrics(){
+  const f = ui.stash, q = f.q.trim().toLowerCase();
+  let list = S.fabrics.map(x => { const sp = spokenFor(x.id); return {f:x, spoken:sp, avail:r3(x.qty - sp), projs:fabricProjects(x.id)}; });
+  if (q) list = list.filter(({f:x}) => [x.name, x.precutType, x.collection, x.maker, x.notes, x.fabricType, ...x.cats.map(catName)].join(' ').toLowerCase().includes(q));
+  if (f.kind) list = list.filter(r => r.f.kind === f.kind);
+  if (f.precutType) list = list.filter(r => r.f.precutType === f.precutType);
+  if (f.maker) list = list.filter(r => r.f.maker === f.maker);
+  if (f.cats.length) list = list.filter(r => f.cats.some(c => r.f.cats.includes(c)));
+  if (f.amount === 'free') list = list.filter(r => r.avail > 0);
+  if (f.amount === 'short') list = list.filter(r => r.avail < 0);
+  if (f.used === 'yes') list = list.filter(r => r.projs.length);
+  if (f.used === 'no') list = list.filter(r => !r.projs.length);
+  const key = {
+    added:r => r.f.dateAdded, name:r => fabTitle(r.f).toLowerCase(),
+    kind:r => `${r.f.kind}|${fabKicker(r.f)}|${fabTitle(r.f)}`.toLowerCase(), collection:r => (r.f.collection || '~').toLowerCase(),
+    maker:r => (r.f.maker || '~').toLowerCase(), qty:r => r.f.qty, spoken:r => r.spoken, avail:r => r.avail,
+  }[f.sort];
+  list.sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : 0; return f.dir === 'asc' ? c : -c; });
+  return list;
+}
+function activeStashChips(){
+  const f = ui.stash, out = [];
+  if (f.kind) out.push(['kind', f.kind === 'precut' ? 'Precuts' : 'Yardage']);
+  if (f.precutType) out.push(['precutType', f.precutType]);
+  if (f.maker) out.push(['maker', f.maker]);
+  f.cats.forEach(c => out.push(['cat:' + c, catName(c)]));
+  if (f.amount) out.push(['amount', f.amount === 'free' ? 'Has some free' : 'Short']);
+  if (f.used) out.push(['used', f.used === 'yes' ? 'Used in a project' : 'Not in any project']);
+  return out;
+}
+function updateStashList(){
+  const list = filteredFabrics(), f = ui.stash;
+  const chips = activeStashChips();
+  $('#stash-count').textContent = `${list.length} of ${S.fabrics.length} fabrics`;
+  $('#stash-badge').innerHTML = chips.length ? `<span class="badge">${chips.length}</span>` : '';
+  $('#stash-chips').innerHTML = chips.length ? chips.map(([k, l]) => `<button class="chip x" data-act="stashUnchip" data-k="${esc(k)}">${esc(l)} ${I.close}</button>`).join('') + `<button class="linkbtn" data-act="stashClear">Clear all</button>` : '';
+  $('#stash-dir').innerHTML = f.dir === 'asc' ? I.up : I.down;
+  if (!list.length) {
+    $('#stash-list').innerHTML = `<div class="empty"><h3>No fabric matches</h3><p class="muted">Try a different search or clear the filters.</p><button class="btn" data-act="stashClear">Clear filters</button></div>`;
+    return;
+  }
+  const cards = list.map(r => {
+    const x = r.f, over = r.avail < 0;
+    const said = `${fabTitle(x)}, ${fabKicker(x)}. Have ${fabQty(x, x.qty)}, ${over ? 'short by ' + fabQty(x, -r.avail) : r.avail ? fabQty(x, r.avail) + ' free' : 'none free'}.`;
+    return `<button class="fcard" data-act="go" data-to="fabric-${x.id}" aria-label="${esc(said)}">
+      <span class="swatch" style="${swatchCss(x.swatch)}"></span>
+      <span class="fbody">
+        <span class="kicker">${esc(fabKicker(x))}</span>
+        <span class="ftitle">${esc(fabTitle(x))}</span>
+        ${[x.kind === 'yardage' ? x.collection : '', x.maker].filter(Boolean).length ? `<span class="fmeta">${esc([x.kind === 'yardage' ? x.collection : '', x.maker].filter(Boolean).join(' · '))}</span>` : ''}
+        ${x.cats.length || r.projs.length ? `<span class="chips">${x.cats.map(c => `<span class="chip">${esc(catName(c))}</span>`).join('')}${r.projs.map(p => `<span class="chip proj">${I.projects}${esc(p.name)}</span>`).join('')}</span>` : ''}
+      </span>
+      <span class="fnums">
+        <span><small>Have</small><b>${fabQty(x, x.qty)}</b></span>
+        <span><small>Spoken for</small><b>${r.spoken ? fabQty(x, r.spoken) : '—'}</b></span>
+        <span class="${over ? 'over' : r.avail === 0 ? 'zero' : ''}"><small>${over ? 'Short by' : 'Free'}</small><b>${r.avail === 0 ? 'None' : fabQty(x, Math.abs(r.avail))}</b></span>
+      </span>
+    </button>`;
+  }).join('');
+  const th = (k, l, n) => `<th class="${n ? 'n' : ''}"><button data-act="stashSortCol" data-col="${k}" class="${f.sort === k ? 'on' : ''}">${l}${f.sort === k ? (f.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button></th>`;
+  // Eight columns: kind sits under the fabric name and maker under the collection, so the table fits a laptop.
+  // Kind and date added are still in the sort menu.
+  const table = `<table class="stash"><thead><tr><th></th>${th('name', 'Fabric')}${th('collection', 'Collection · maker')}<th><button disabled>Categories</button></th>${th('qty', 'Have', 1)}${th('spoken', 'Spoken for', 1)}${th('avail', 'Free', 1)}<th><button disabled>Projects</button></th></tr></thead><tbody>
+    ${list.map(r => { const x = r.f; return `<tr class="row" data-act="go" data-to="fabric-${x.id}" tabindex="0">
+      <td><span class="swatch" style="${swatchCss(x.swatch)}"></span></td>
+      <td><b>${esc(fabTitle(x))}</b><small>${esc(fabKicker(x))}</small></td>
+      <td>${esc(x.collection || '')}${x.maker ? `<small>${esc(x.maker)}</small>` : ''}</td>
+      <td><span class="chips">${x.cats.map(c => `<span class="chip">${esc(catName(c))}</span>`).join('')}</span></td>
+      <td class="n">${fabQty(x, x.qty)}</td><td class="n">${r.spoken ? fabQty(x, r.spoken) : '—'}</td>
+      <td class="n ${r.avail < 0 ? 'over' : ''}">${r.avail < 0 ? 'Short ' + fabQty(x, -r.avail) : r.avail === 0 ? 'None' : fabQty(x, r.avail)}</td>
+      <td><span class="chips">${r.projs.map(p => `<span class="chip proj">${I.projects}${esc(p.name)}</span>`).join('')}</span></td></tr>`; }).join('')}
+  </tbody></table>`;
+  $('#stash-list').innerHTML = `<div class="fcards">${cards}</div><div class="stash-table-wrap">${table}</div>`;
+}
+function stashFilterSheet(){
+  const f = ui.stash;
+  const makers = [...new Set(S.fabrics.map(x => x.maker).filter(Boolean))].sort();
+  const tog = (act, on, label, extra = '') => `<button class="togglechip ${on ? 'on' : ''}" data-act="${act}" ${extra}>${label}</button>`;
+  openSheet(`
+    <div class="sechead"><h2>Sort and filter</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+    <div class="field"><label for="sf-sort">Sort by</label><div class="sortbox">${stashSortSelect('sf-sort').replace('class="sel"', 'class="sel" style="flex:1"')}<button class="iconbtn" data-act="stashDirSheet" aria-label="Reverse order">${f.dir === 'asc' ? I.up : I.down}</button></div></div>
+    <div class="field"><span class="lbl">Kind</span><div class="chips">${tog('sf', !f.kind, 'All', 'data-k="kind" data-v=""')}${tog('sf', f.kind === 'precut', 'Precuts', 'data-k="kind" data-v="precut"')}${tog('sf', f.kind === 'yardage', 'Yardage', 'data-k="kind" data-v="yardage"')}</div></div>
+    <div class="field"><span class="lbl">Category</span><div class="chips">${S.categories.map(c => tog('sfCat', f.cats.includes(c.id), esc(c.name), `data-v="${c.id}"`)).join('')}</div></div>
+    <details class="more" ${f.precutType || f.maker || f.amount || f.used ? 'open' : ''}><summary>More filters</summary><div>
+      <div class="grid2">
+        <div class="field"><label for="sf-pt">Precut type</label><select id="sf-pt" class="sel" data-change="sfSel" data-k="precutType"><option value="">Any</option>${PRECUT_TYPES.map(t => `<option ${f.precutType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="field"><label for="sf-mk">Maker</label><select id="sf-mk" class="sel" data-change="sfSel" data-k="maker"><option value="">Any</option>${makers.map(t => `<option ${f.maker === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><span class="lbl">How much</span><div class="chips">${tog('sf', !f.amount, 'Any', 'data-k="amount" data-v=""')}${tog('sf', f.amount === 'free', 'Has some free', 'data-k="amount" data-v="free"')}${tog('sf', f.amount === 'short', 'Short', 'data-k="amount" data-v="short"')}</div><span class="hint">Short means more is set aside for projects than you have.</span></div>
+      <div class="field"><span class="lbl">Projects</span><div class="chips">${tog('sf', !f.used, 'Any', 'data-k="used" data-v=""')}${tog('sf', f.used === 'yes', 'Used in a project', 'data-k="used" data-v="yes"')}${tog('sf', f.used === 'no', 'Not in any project', 'data-k="used" data-v="no"')}</div></div>
+    </div></details>
+    <div class="btnrow"><button class="btn primary" data-act="closeSheet" style="flex:1">Show ${filteredFabrics().length} fabrics</button><button class="btn" data-act="stashClearSheet">Clear</button></div>`);
+}
+
+/* ---------- fabric form ---------- */
+function startForm(id){
+  const f = id && fab(id);
+  ui.form = f ? JSON.parse(JSON.stringify(f)) : {id:null, kind:'precut', precutType:'Charm Pack', name:'', fabricType:'', collection:'', maker:'', qty:1, cats:[], notes:'', dateAdded:TODAY};
+  ui.form.qtyText = fmtNum(ui.form.qty);
+  ui.form.customType = f && f.kind === 'precut' && !PRECUT_TYPES.includes(f.precutType) ? f.precutType : '';
+  if (ui.form.customType) ui.form.precutType = '__custom';
+  ui.formErr = null;
+}
+function pageFabric(id){
+  if (id && !fab(id)) return shell(`<div class="empty"><h3>That fabric isn't in your stash anymore</h3><a class="btn" href="#stash">Back to stash</a></div>`, 'stash');
+  const F = ui.form, isNew = !id;
+  const projs = id ? fabricProjects(id) : [];
+  const sp = id ? spokenFor(id) : 0;
+  const unused = S.categories.filter(c => !F.cats.includes(c.id));
+  return shell(`
+  <a class="back" href="#${F.assignTo ? 'shopping' : 'stash'}">${I.back} ${F.assignTo ? 'Shopping list' : 'Stash'}</a>
+  <div class="page-head"><h1>${isNew ? 'Add fabric' : esc(fabTitle(fab(id)))}</h1></div>
+  <form class="form formcard" data-submit="saveFabric" autocomplete="off" novalidate>
+    ${F.assignTo && proj(F.assignTo.pid) ? (() => { const p = proj(F.assignTo.pid), k = p.components.find(c => c.id === F.assignTo.kid); return k ? `<p class="assignnote">This will be set aside for <b>${esc(compLabel(k).toLowerCase())}</b> in <b>${esc(p.name)}</b>.</p>` : ''; })() : ''}
+    <div class="seg" role="group" aria-label="Kind of fabric">
+      <button type="button" class="${F.kind === 'precut' ? 'on' : ''}" data-act="formKind" data-v="precut">Precut</button>
+      <button type="button" class="${F.kind === 'yardage' ? 'on' : ''}" data-act="formKind" data-v="yardage">Yardage</button>
+    </div>
+    ${F.kind === 'precut' ? `
+      <div class="grid2">
+        <div class="field"><label for="ff-pt">Precut type</label>
+          <select id="ff-pt" data-field="precutType" data-change="rerender">${PRECUT_TYPES.map(t => `<option ${F.precutType === t ? 'selected' : ''}>${t}</option>`).join('')}<option value="__custom" ${F.precutType === '__custom' ? 'selected' : ''}>Something else…</option></select>
+          ${F.precutType === '__custom' ? `<input id="ff-ct" data-field="customType" value="${esc(F.customType)}" placeholder="e.g. Mini Charm Pack" aria-label="Precut type" ${errAttr('ff-ct')}>${errMsg('ff-ct')}` : ''}
+        </div>
+        <div class="field"><label for="ff-qty">How many?</label>
+          <div class="stepper"><button type="button" data-act="step" data-v="-1" aria-label="One less">−</button><input id="ff-qty" inputmode="numeric" data-field="qtyText" value="${esc(F.qtyText)}" ${errAttr('ff-qty')}><button type="button" data-act="step" data-v="1" aria-label="One more">+</button></div>
+          ${errMsg('ff-qty')}
+        </div>
+      </div>` : `
+      <div class="field"><label for="ff-name">Describe it</label><input id="ff-name" data-field="name" value="${esc(F.name)}" placeholder="e.g. Navy flannel" ${errAttr('ff-name')}>${errMsg('ff-name')}</div>
+      <div class="field"><label for="ff-qty">How many yards?</label>
+        <input id="ff-qty" inputmode="decimal" data-field="qtyText" value="${esc(F.qtyText)}" placeholder="e.g. 1 1/2" ${errAttr('ff-qty')}>
+        ${errMsg('ff-qty')}
+        <div class="quick">${[['¼', .25], ['½', .5], ['¾', .75], ['1', 1]].map(([l, v]) => `<button type="button" data-act="qtyAdd" data-v="${v}" aria-label="Add ${l} yard">+${l}</button>`).join('')}<button type="button" data-act="qtyClear">Clear</button></div>
+        <span class="hint">Fractions are fine: 1 1/2, 3/4 or 1.5</span>
+      </div>
+      <div class="field"><label for="ff-ft">Fabric type <span class="muted">(optional)</span></label><select id="ff-ft" data-field="fabricType"><option value="">—</option>${FABRIC_TYPES.map(t => `<option ${F.fabricType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`}
+      <div class="grid2">
+        <div class="field"><label for="ff-col">Collection <span class="muted">(optional)</span></label><input id="ff-col" data-field="collection" value="${esc(F.collection)}" placeholder="e.g. Laguna Sunrise"></div>
+        <div class="field"><label for="ff-mk">Maker <span class="muted">(optional)</span></label><input id="ff-mk" data-field="maker" value="${esc(F.maker)}" placeholder="e.g. Moda"></div>
+      </div>
+    <div class="field"><span class="lbl">Categories <span class="muted">(optional)</span></span>
+      <div class="chips">${F.cats.map(c => `<button type="button" class="chip x" data-act="catRemove" data-v="${c}" aria-label="Remove ${esc(catName(c))}">${esc(catName(c))} ${I.close}</button>`).join('') || '<span class="muted">None yet</span>'}</div>
+      ${unused.length ? `<div class="chips">${unused.map(c => `<button type="button" class="chip add" data-act="catPick" data-v="${c.id}">+ ${esc(c.name)}</button>`).join('')}</div>` : ''}
+      <div class="filterbar"><input id="ff-cat" placeholder="Make a new category" style="flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:6px;padding:0 12px;background:var(--surface)"><button type="button" class="btn" data-act="catAdd">Add</button></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="ff-date">Date added</label><input id="ff-date" type="date" data-field="dateAdded" value="${esc(F.dateAdded)}"></div>
+    </div>
+    <div class="field"><label for="ff-notes">Notes <span class="muted">(optional)</span></label><textarea id="ff-notes" data-field="notes">${esc(F.notes)}</textarea></div>
+    ${!isNew ? `<div class="field"><span class="lbl">Used in projects</span>
+      ${projs.length ? `<div class="chips">${projs.map(p => `<a class="chip proj" href="#project-${p.id}">${I.projects}${esc(p.name)}</a>`).join('')}</div><span class="hint">${fabQty(fab(id), sp)} spoken for${sp > fab(id).qty ? `, so you're short by ${fabQty(fab(id), r3(sp - fab(id).qty))}` : ''}.</span>` : '<span class="muted">Not set aside for any project yet.</span>'}
+    </div>` : ''}
+    <div class="btnrow">
+      <button class="btn primary" type="submit" style="flex:1">${isNew ? 'Add to stash' : 'Save changes'}</button>
+      <a class="btn" href="#stash">Cancel</a>
+      ${!isNew ? `<button type="button" class="btn danger" data-act="askDeleteFabric" data-v="${id}">${I.trash} Delete</button>` : ''}
+    </div>
+  </form>`, 'stash');
+}
+
+/* ---------- projects ---------- */
+const PROJ_SORTS = {updated:'Last updated', name:'Name', started:'Date started', finished:'Date finished', type:'Type'};
+function pageProjects(){
+  const f = ui.projects;
+  const nOn = S.projects.filter(active).length, nFin = S.projects.length - nOn;
+  return shell(`
+  <div class="page-head"><h1>Projects</h1><button class="btn primary" data-act="go" data-to="project-new">${I.plus} New project</button></div>
+  <div class="seg" role="group" aria-label="Which projects"><button class="${f.view === 'ongoing' ? 'on' : ''}" data-act="projView" data-v="ongoing">Ongoing (${nOn})</button><button class="${f.view === 'finished' ? 'on' : ''}" data-act="projView" data-v="finished">Finished (${nFin})</button></div>
+  <div class="filterbar tight">
+    <label class="search">${I.search}<input id="proj-q" type="search" placeholder="Search projects" value="${esc(f.q)}" data-input="projQ" aria-label="Search projects, notes or fabric"></label>
+    <button class="btn" data-act="projFilters">${I.filter} Filters ${projChips().length ? `<span class="badge">${projChips().length}</span>` : ''}</button>
+    <div class="sortbox">${projSortSelect('proj-sort')}</div>
+  </div>
+  ${projChips().length ? `<div class="chips">${projChips().map(([k, l]) => `<button class="chip x" data-act="projUnchip" data-k="${k}">${esc(l)} ${I.close}</button>`).join('')}<button class="linkbtn" data-act="projClear">Clear all</button></div>` : ''}
+  <div id="proj-list"></div>`, 'projects');
+}
+const projSortSelect = id => `<select class="sel" id="${id}" data-change="projSort" aria-label="Sort by">${Object.entries(PROJ_SORTS).map(([k, l]) => `<option value="${k}" ${ui.projects.sort === k ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>`;
+function projChips(){
+  const f = ui.projects, out = [];
+  if (f.view === 'ongoing' && f.status) out.push(['status', STATUS[f.status]]);
+  if (f.view === 'ongoing' && f.short) out.push(['short', 'Still needs fabric']);
+  if (f.type) out.push(['type', TYPES[f.type].label]);
+  return out;
+}
+function projFilterSheet(){
+  const f = ui.projects;
+  const tog = (act, on, label, extra = '') => `<button class="togglechip ${on ? 'on' : ''}" data-act="${act}" ${extra}>${label}</button>`;
+  openSheet(`
+    <div class="sechead"><h2>Sort and filter</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+    <div class="field"><label for="pf-sort">Sort by</label>${projSortSelect('pf-sort')}</div>
+    ${f.view === 'ongoing' ? `<div class="field"><span class="lbl">Status</span><div class="chips">${tog('projStatus', !f.status, 'All', 'data-v=""')}${tog('projStatus', f.status === 'planned', 'Planned', 'data-v="planned"')}${tog('projStatus', f.status === 'in_progress', 'In progress', 'data-v="in_progress"')}</div></div>
+    <div class="field"><span class="lbl">Fabric</span><div class="chips">${tog('projShort', f.short, 'Still needs fabric')}</div></div>` : ''}
+    <div class="field"><span class="lbl">What kind</span><div class="chips">${tog('projType', !f.type, 'All', 'data-v=""')}${Object.entries(TYPES).map(([k, t]) => tog('projType', f.type === k, t.label, `data-v="${k}"`)).join('')}</div></div>
+    <button class="btn primary" data-act="closeSheet">Show ${projList().length} project${projList().length === 1 ? '' : 's'}</button>`);
+}
+function projList(){
+  const f = ui.projects, q = f.q.trim().toLowerCase();
+  let list = S.projects.filter(p => f.view === 'ongoing' ? active(p) : !active(p));
+  if (f.view === 'ongoing' && f.status) list = list.filter(p => p.status === f.status);
+  if (f.view === 'ongoing' && f.short) list = list.filter(p => progress(p).still.length);
+  if (f.type) list = list.filter(p => p.type === f.type);
+  if (q) list = list.filter(p => [p.name, TYPES[p.type].label, ...p.notes.map(n => n.body), ...p.components.flatMap(k => k.allocs.map(a => { const x = a.fabricId && fab(a.fabricId); return x ? fabLabel(x) : (a.snapshot || {}).label; }))].join(' ').toLowerCase().includes(q));
+  const key = {updated:p => p.updated, name:p => p.name.toLowerCase(), started:p => p.dateStarted || '', finished:p => p.dateFinished || '', type:p => p.type}[f.sort];
+  const desc = ['updated', 'started', 'finished'].includes(f.sort);
+  list.sort((a, b) => { const x = key(a), y = key(b); const c = x < y ? -1 : x > y ? 1 : 0; return desc ? -c : c; });
+  return list;
+}
+function updateProjList(){
+  const f = ui.projects, list = projList();
+  if (!list.length) {
+    const none = !S.projects.some(p => f.view === 'ongoing' ? active(p) : !active(p));
+    $('#proj-list').innerHTML = `<div class="empty"><h2>${none ? (f.view === 'ongoing' ? 'No projects on the go' : 'Nothing finished yet') : 'No projects match'}</h2>
+      <p class="muted">${none ? (f.view === 'ongoing' ? 'Plan your next quilt and pick fabric for it from your stash.' : 'When you finish a project it will show up here with its photo.') : 'Try a different search or filter.'}</p>
+      ${none && f.view === 'ongoing' ? `<button class="btn primary" data-act="go" data-to="project-new">Create your first project</button>` : ''}</div>`;
+    return;
+  }
+  $('#proj-list').innerHTML = `<div class="pgrid">${list.map(p => {
+    const pr = progress(p);
+    return `<button class="pcard" data-act="go" data-to="project-${p.id}">
+      <div class="pimg ${hasPhoto(p) ? '' : 'nophoto'}">${projImage(p, 10, 2)}</div>
+      <div class="pbody">
+        <div class="prow"><span class="typebadge">${TYPES[p.type].label}</span><span class="pill ${p.status}">${STATUS[p.status]}</span></div>
+        <h2>${esc(p.name)}</h2>
+        <p class="dates">${p.status === 'finished' ? `Finished ${fmtDate(p.dateFinished)} · ${took(p.dateStarted, p.dateFinished)}` : p.dateStarted ? `Started ${fmtDate(p.dateStarted)}` : 'Not started yet'}</p>
+        ${active(p) ? `<div class="bar" aria-hidden="true"><i style="width:${pr.total ? Math.round(pr.covered / pr.total * 100) : 0}%"></i></div>
+          <p class="needline">${pr.covered} of ${pr.total} items have fabric</p>
+          ${pr.still.length ? `<p class="needline"><b>Still need:</b> ${esc(pr.still.map(compLabel).join(', ').toLowerCase())}</p>` : `<p class="needline" style="color:var(--good);font-weight:700">Everything is ready</p>`}` : ''}
+      </div></button>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- new project ---------- */
+function npTemplate(type){
+  const items = {};
+  for (const [k, v] of Object.entries(TYPES[type].comps)) if (k !== 'other') items[k] = {on:v === 'req', qty:'', unit:COMP[k].unit};
+  return items;
+}
+function newProjectForm(){ return {name:'', type:'quilt', finishedSize:'', blockSize:'', items:npTemplate('quilt'), others:[]}; }
+const unitSelect = (attrs, cur) => `<select ${attrs} aria-label="Unit">${['yards', 'precuts', 'each'].map(u => `<option value="${u}" ${cur === u ? 'selected' : ''}>${u}</option>`).join('')}</select>`;
+function pageNewProject(){
+  const F = ui.form;
+  const t = TYPES[F.type];
+  const items = Object.entries(F.items).map(([k, it]) => {
+    const req = t.comps[k] === 'req';
+    return `<div class="npitem ${it.on ? '' : 'off'}">
+      <label class="ncheck"><input type="checkbox" ${it.on ? 'checked' : ''} ${req ? 'disabled' : ''} data-change="npItem" data-k="${k}"><b>${COMP[k].label}</b><small>${req ? 'Required' : 'Optional'}</small></label>
+      ${it.on ? `<div class="npctl"><label for="np-q-${k}" class="muted">Need</label><input class="q" id="np-q-${k}" inputmode="decimal" value="${esc(it.qty)}" placeholder="How much?" data-input="npQty" data-k="${k}" ${errAttr('np-q-' + k)}>${unitSelect(`id="np-u-${k}" data-change="npUnit" data-k="${k}"`, it.unit)}</div>${errMsg('np-q-' + k)}` : ''}
+    </div>`;
+  }).join('');
+  const others = F.others.map((o, i) => `<div class="npitem">
+      <div class="ncheck" style="cursor:default"><b>Other item</b><button type="button" class="iconbtn" style="margin-left:auto;width:40px;height:40px" data-act="npOtherRemove" data-i="${i}" aria-label="Remove this item">${I.trash}</button></div>
+      <div class="npctl"><input class="olabel" id="np-ol-${i}" value="${esc(o.label)}" placeholder="What is it? e.g. Handles" data-input="npOther" data-i="${i}" data-f="label">
+        <input class="q" id="np-oq-${i}" inputmode="decimal" value="${esc(o.qty)}" placeholder="How much?" data-input="npOther" data-i="${i}" data-f="qty" aria-label="How much" ${errAttr('np-oq-' + i)}>${unitSelect(`id="np-ou-${i}" data-change="npOtherUnit" data-i="${i}"`, o.unit)}</div>${errMsg('np-oq-' + i)}
+    </div>`).join('');
+  return shell(`
+  <a class="back" href="#projects">${I.back} Projects</a>
+  <div class="page-head"><h1>New project</h1></div>
+  <form class="form formcard" data-submit="createProject" autocomplete="off" novalidate>
+    <div class="field"><label for="np-name">Name</label><input id="np-name" data-field="name" value="${esc(F.name)}" placeholder="e.g. Spring Baskets Quilt" ${errAttr('np-name')}>${errMsg('np-name')}</div>
+    <div class="field"><label for="np-type">What are you making?</label>
+      <select id="np-type" data-change="npType">${Object.entries(TYPES).map(([k, x]) => `<option value="${k}" ${F.type === k ? 'selected' : ''}>${x.label}</option>`).join('')}</select>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="np-size">Finished size</label><input id="np-size" data-field="finishedSize" value="${esc(F.finishedSize)}" placeholder='e.g. 60" x 72"' ${errAttr('np-size')}>${errMsg('np-size')}</div>
+      ${t.block ? `<div class="field"><label for="np-block">Block size <span class="muted">(optional)</span></label><input id="np-block" data-field="blockSize" value="${esc(F.blockSize)}" placeholder='e.g. 12"'></div>` : ''}
+    </div>
+    <div class="field"><span class="lbl">What fabric and supplies does it need?</span>
+      <span class="hint">Tick everything this ${esc(t.label.toLowerCase())} uses and fill in how much. Fractions are fine, like 1 1/2. You can leave an amount blank and add it later.</span>
+      <div class="npitems">${items}${others}</div>
+      ${t.comps.other ? `<button type="button" class="btn" data-act="npOtherAdd" style="align-self:flex-start">${I.plus} Add another item</button>` : ''}
+    </div>
+    <div class="btnrow"><button class="btn primary" type="submit" style="flex:1">Create project</button><a class="btn" href="#projects">Cancel</a></div>
+  </form>`, 'projects');
+}
+
+/* ---------- project detail ---------- */
+function pageProject(id){
+  const p = proj(id);
+  if (!p) return shell(`<div class="empty"><h3>Project not found</h3><a class="btn" href="#projects">Back to projects</a></div>`, 'projects');
+  const pr = progress(p), fin = p.status === 'finished';
+  const editing = !!ui.editItems[p.id];
+  const needs = p.components.filter(k => missing(k) > 0 || k.qtyNeeded <= 0);
+  const haves = p.components.filter(k => k.allocs.length);
+  const t = TYPES[p.type];
+  const yardsNeeded = needs.filter(k => k.unit === 'yards' && k.qtyNeeded > 0);
+  const summary = fin ? `Used fabric from ${haves.length} item${haves.length === 1 ? '' : 's'} · ${took(p.dateStarted, p.dateFinished)}`
+    : `<b>Needs:</b> ${needs.length ? needs.map(k => (k.qtyNeeded > 0 ? unitQty(missing(k), k.unit) + ' ' : '') + compLabel(k).toLowerCase()).join(', ') : 'nothing, ready to sew'} · <b>Have:</b> ${pr.covered} of ${pr.total} items`;
+  const addable = Object.entries(t.comps).filter(([k]) => k === 'other' || !p.components.some(c => c.component === k));
+  return shell(`
+  <a class="back" href="#projects">${I.back} Projects</a>
+  <div class="detail">
+    <div class="side" style="display:flex;flex-direction:column;gap:16px">
+      <div class="hero">${projImage(p, 8, 6)}
+        <label class="btn small changephoto">${I.camera} ${p.mainPhotoId ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" class="vh" data-change="addPhoto" data-pid="${p.id}" data-main="1"></label></div>
+      <div class="card info">
+        <div class="prow"><span class="typebadge">${t.label}</span><span class="pill ${p.status}">${STATUS[p.status]}</span></div>
+        <h1>${esc(p.name)}</h1>
+        <div class="btnrow">
+          ${p.status === 'planned' ? `<button class="btn primary" data-act="startProject" data-v="${p.id}">Start project</button>` : ''}
+          ${p.status === 'in_progress' ? `<button class="btn thread" data-act="askFinish" data-v="${p.id}">${I.check} Finish project</button>` : ''}
+          ${fin ? `<button class="btn" data-act="askReopen" data-v="${p.id}">Move back to in progress</button>` : ''}
+          <button class="btn" data-act="editInfo" data-v="${p.id}">${I.edit} Edit info</button>
+        </div>
+        <dl class="facts">
+          <div><dt>Started</dt><dd>${fmtDate(p.dateStarted, 1)}</dd></div>
+          <div><dt>Finished</dt><dd>${fmtDate(p.dateFinished, 1)}</dd></div>
+          <div><dt>Finished size</dt><dd>${esc(p.finishedSize || '—')}</dd></div>
+          ${t.block ? `<div><dt>Block size</dt><dd>${esc(p.blockSize || '—')}</dd></div>` : ''}
+        </dl>
+        <p class="summary">${summary}</p>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:26px;min-width:0">
+    ${fin ? `
+      <section class="section"><div class="sechead"><h2>Fabric used</h2></div>
+        ${haves.map(k => `<div class="have"><b>${esc(compLabel(k))}</b>${k.allocs.map(a => { const x = a.fabricId && fab(a.fabricId); const sw = x ? x.swatch : a.snapshot && a.snapshot.swatch; const lab = a.snapshot ? a.snapshot.label : x ? fabLabel(x) : 'Fabric'; return `<div class="alloc"><span class="swatch" style="${swatchCss(sw)}"></span><span class="al"><span>${esc(lab)}</span><small>${unitQty(a.qtyDeducted ?? a.qty, k.unit)} used${x ? '' : ' · no longer in stash'}</small></span></div>`; }).join('')}</div>`).join('') || '<p class="muted">No fabric was recorded.</p>'}
+      </section>` : editing ? `
+      <section class="section"><div class="sechead"><h2>Edit items</h2><button class="btn primary small" data-act="toggleEdit" data-v="${p.id}">Done</button></div>
+        <p class="muted">Set how much of each item this project needs. Remove what you don't need.</p>
+        ${p.components.map(k => `<div class="erow">
+          <div class="el"><b>${esc(compLabel(k))}</b><small>${k.required ? 'Required' : 'Optional'}${k.allocs.length ? ` · ${unitQty(assigned(k), k.unit)} picked from stash` : ''}</small></div>
+          <button class="iconbtn" data-act="removeComp" data-p="${p.id}" data-k="${k.id}" aria-label="Remove ${esc(compLabel(k))}">${I.trash}</button>
+          <div class="ectl"><label for="q-${k.id}" class="muted">Need</label><input id="q-${k.id}" inputmode="decimal" value="${k.qtyNeeded ? fmtNum(k.qtyNeeded) : ''}" placeholder="How much?" data-change="compQty" data-p="${p.id}" data-k="${k.id}">
+            <select aria-label="Unit" data-change="compUnit" data-p="${p.id}" data-k="${k.id}">${['yards', 'precuts', 'each'].map(u => `<option value="${u}" ${k.unit === u ? 'selected' : ''}>${u === 'each' ? 'each' : u}</option>`).join('')}</select>
+            ${k.component === 'other' ? `<input aria-label="What is it?" value="${esc(k.label)}" placeholder="What is it?" style="width:160px" data-change="compLabel" data-p="${p.id}" data-k="${k.id}">` : ''}</div>
+        </div>`).join('')}
+        ${addable.length ? `<div class="field"><label for="addcomp">Add an item</label><select id="addcomp" class="sel" data-change="addComp" data-p="${p.id}"><option value="">+ Add item…</option>${addable.map(([k]) => `<option value="${k}">${COMP[k].label}</option>`).join('')}</select></div>` : ''}
+      </section>` : `
+      <section class="section">
+        <div class="sechead"><h2>Still needed <span class="count">(${needs.length})</span></h2><button class="btn small" data-act="toggleEdit" data-v="${p.id}">${I.edit} Edit items</button></div>
+        ${needs.length ? needs.map(k => {
+          const a = assigned(k);
+          return `<div class="need"><div class="what"><b>${esc(compLabel(k))}</b>
+            ${k.qtyNeeded > 0 ? `<span><span class="amt">Need ${unitQty(missing(k), k.unit)}${a ? ' more' : ''}</span>${a ? ` of ${unitQty(k.qtyNeeded, k.unit)}` : ''}</span>` : `<span>How much? Tap <i>Edit items</i> to set the amount.</span>`}</div>
+            ${k.qtyNeeded > 0 ? `<button class="btn small" data-act="pick" data-p="${p.id}" data-k="${k.id}">${I.stash} Pick from stash</button>` : ''}</div>`;
+        }).join('') : `<div class="empty" style="padding:22px"><b>Nothing left to find</b><span class="muted">Every item has fabric from your stash.</span></div>`}
+      </section>
+      <section class="section">
+        <div class="sechead"><h2>Already have <span class="count">(${haves.length})</span></h2></div>
+        ${haves.length ? haves.map(k => { const short = k.allocs.some(a => { const x = fab(a.fabricId); return x && shortBy(x) > 0; });
+          return `<div class="have ${short ? 'short' : ''}"><b>${esc(compLabel(k))}${missing(k) > 0 ? ' <span class="muted" style="font-weight:400;font-size:15px">(part)</span>' : ''}</b>
+          ${k.allocs.map(a => { const x = fab(a.fabricId); if (!x) return ''; const sb = shortBy(x); return `<div class="alloc"><span class="swatch" style="${swatchCss(x.swatch)}"></span>
+            <span class="al"><a href="#fabric-${x.id}" style="color:var(--fg);font-weight:700">${esc(fabLabel(x))}</a><small>${allocQty(a, k)} set aside</small>${sb ? `<small class="shortnote">Your stash is short by ${fabQty(x, sb)}. You have ${fabQty(x, x.qty)}, and ${fabQty(x, spokenFor(x.id))} is set aside across your projects.</small>` : ''}</span>
+            <button class="btn small" data-act="editAlloc" data-p="${p.id}" data-k="${k.id}" data-a="${a.id}">Change</button></div>`; }).join('')}
+        </div>`; }).join('') : '<p class="muted">Nothing picked from your stash yet. Use "Pick from stash" above.</p>'}
+      </section>`}
+
+      <section class="section">
+        <div class="sechead"><h2>Photos <span class="count">(${p.photos.length})</span></h2></div>
+        <div class="photos">
+          ${p.photos.map(ph => `<button data-act="viewPhoto" data-p="${p.id}" data-ph="${ph.id}"><img src="${ph.src}" alt="${esc(ph.caption || 'Project photo')}">${ph.id === p.mainPhotoId ? '<span class="tag">Main</span>' : ph.completed ? '<span class="tag">Finished</span>' : ''}</button>`).join('')}
+          <label class="addphoto">${I.camera}<span>Add photo</span><input type="file" accept="image/*" class="vh" data-change="addPhoto" data-pid="${p.id}"></label>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="sechead"><h2>Notes <span class="count">(${p.notes.length})</span></h2><button class="btn small" data-act="addNote" data-v="${p.id}">${I.plus} Add note</button></div>
+        ${p.notes.slice().sort((a, b) => b.created < a.created ? -1 : 1).map(n => ui.editingNote === n.id ? `
+          <div class="note editing"><small>${fmtDate(n.created, 1)}</small><textarea id="note-${n.id}" aria-label="Note" autofocus>${esc(n.body)}</textarea>
+            <div class="btnrow"><button class="btn primary small" data-act="saveNote" data-p="${p.id}" data-n="${n.id}">Save</button><button class="btn small" data-act="cancelNote" data-p="${p.id}" data-n="${n.id}">Cancel</button><button class="btn small danger" data-act="deleteNote" data-p="${p.id}" data-n="${n.id}">${I.trash} Delete</button></div></div>` : `
+          <button class="note" data-act="editNote" data-n="${n.id}"><small>${fmtDate(n.created, 1)}</small><p>${esc(n.body)}</p></button>`).join('') || '<p class="muted">No notes yet. Jot down the pattern, changes you made, or who it\'s for.</p>'}
+      </section>
+    </div>
+  </div>`, 'projects');
+}
+
+/* ---------- shopping ---------- */
+function pageShopping(){
+  const act = S.projects.filter(active);
+  const groups = act.map(p => ({p, items:p.components.filter(k => k.qtyNeeded > 0 && missing(k) > 0)})).filter(g => g.items.length);
+  // Fabric that's spoken for more than she has. Still need doesn't count it (it's "set aside"), so list it here too.
+  const short = S.fabrics.filter(x => shortBy(x) > 0);
+  const n = groups.reduce((t, g) => t + g.items.length, 0) + short.length;
+  // What to match: the fabrics already picked for the project, so she can hold a bolt up to them in the shop.
+  const matchFor = p => { const sw = projSwatches(p); const list = (sw.bg ? [sw.bg] : []).concat(sw.list).slice(0, 6);
+    return list.length ? `<span class="match">Goes with ${list.map(s => `<span class="swatch" style="${swatchCss(s)}"></span>`).join('')}</span>` : ''; };
+  const wide = p => (parseFloat(p.finishedSize) || 0) > 42;   // wider than one width of quilting cotton
+  const hint = (k, p) => k.component === 'backing' ? `For a ${p.finishedSize} ${TYPES[p.type].label.toLowerCase()}.${wide(p) ? ' Wide backing saves piecing.' : ''}` : k.component === 'binding' ? `To bind a ${p.finishedSize} ${TYPES[p.type].label.toLowerCase()}` : k.component === 'batting' ? `To fit ${p.finishedSize}` : '';
+  return shell(`
+  <div class="page-head"><div><h1>Shopping list</h1><p class="sub">${n ? `${n} thing${n === 1 ? '' : 's'} to pick up for your planned and in-progress projects.` : 'Everything your planned and in-progress projects still need.'}</p></div></div>
+  ${n ? `
+    ${groups.map(g => `<section class="section shopgroup">
+      <div class="sechead"><h2 style="font-size:20px"><a href="#project-${g.p.id}" style="color:var(--fg)">${esc(g.p.name)}</a></h2><span class="pill ${g.p.status}">${STATUS[g.p.status]}</span>${matchFor(g.p)}</div>
+      ${g.items.map(k => { const done = S.shopDone[k.id]; const h = hint(k, g.p); return `<div class="shopitem ${done ? 'done' : ''}"><input type="checkbox" id="sh-${k.id}" ${done ? 'checked' : ''} data-change="shopTick" data-k="${k.id}"><label class="si" for="sh-${k.id}"><b>${esc(compLabel(k))}</b><span class="num">${unitQty(missing(k), k.unit)}</span>${h ? `<small>${esc(h)}</small>` : ''}</label>
+        ${done ? `<button class="btn small gotit" data-act="shopAdd" data-p="${g.p.id}" data-k="${k.id}">${I.plus} Add it to my stash</button>` : ''}</div>`; }).join('')}
+    </section>`).join('')}
+    ${short.length ? `<section class="section shopgroup shortlist"><h2 style="font-size:20px">Your stash is short</h2>
+      <p class="muted">More of these is set aside for projects than you have.</p>
+      ${short.map(x => `<div class="shopitem"><span class="swatch" style="${swatchCss(x.swatch)}"></span><span class="si"><b>${esc(fabLabel(x))}</b><span class="num shortnote">${fabQty(x, shortBy(x))} more</span><small>Set aside for ${esc(fabricProjects(x.id).map(p => p.name).join(' and '))}</small></span></div>`).join('')}</section>` : ''}
+    <p class="muted">Ticks are kept on this phone. When you've bought something, tap "Add it to my stash" and it's set aside for that project too.</p>`
+  : `<div class="empty"><h2>Nothing to buy</h2><p class="muted">All your active projects have their fabric.</p></div>`}`, 'shopping');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){
+  const r = $('#sheet-root');
+  r.innerHTML = `<div class="backdrop" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  r.hidden = false; document.body.classList.add('noscroll');
+  setTimeout(() => { const f = r.querySelector('[autofocus]'); if (f) f.focus(); }, 60);
+}
+function closeSheet(){ const r = $('#sheet-root'); r.hidden = true; r.innerHTML = ''; document.body.classList.remove('noscroll'); }
+// style: true = danger (red outline), 'thread' = the rust Finish colour, otherwise the green primary.
+function confirmSheet(title, body, okLabel, onOk, style){
+  ui.onConfirm = onOk;
+  openSheet(`<h2>${title}</h2><div style="display:flex;flex-direction:column;gap:12px">${body}</div><div class="btnrow"><button class="btn ${style === 'thread' ? 'thread' : style ? 'danger' : 'primary'}" data-act="confirmOk" style="flex:1">${okLabel}</button><button class="btn" data-act="closeSheet">Cancel</button></div>`);
+}
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+
+function pickerSheet(){
+  const {pid, kid, q = '', fid} = ui.pick, p = proj(pid), k = p.components.find(c => c.id === kid);
+  const want = k.unit === 'precuts' ? 'precut' : k.unit === 'yards' ? 'yardage' : null;
+  if (fid) {
+    const x = fab(fid), free = r3(x.qty - spokenFor(x.id));
+    const def = ui.pick.qty ?? (free > 0 ? Math.min(missing(k), free) : missing(k));
+    openSheet(`
+      <div class="sechead"><h2>How much for ${esc(compLabel(k).toLowerCase())}?</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+      <div class="pickrow" style="cursor:default"><span class="swatch" style="${swatchCss(x.swatch)}"></span><span class="pr"><b>${esc(fabLabel(x))}</b><small>You have ${fabQty(x, x.qty)} · ${free >= 0 ? fabQty(x, free) + ' free' : 'already short by ' + fabQty(x, -free)}</small></span></div>
+      <div class="field"><label for="pk-qty">Amount (${k.unit === 'yards' ? 'yards' : k.unit})</label>
+        <input id="pk-qty" inputmode="decimal" value="${fmtNum(def)}" autofocus data-input="pickQty">
+        ${k.unit === 'yards' ? `<div class="quick">${[['¼', .25], ['½', .5], ['¾', .75], ['1', 1]].map(([l, v]) => `<button type="button" data-act="pickAdd" data-v="${v}">+${l}</button>`).join('')}<button type="button" data-act="pickClear">Clear</button></div>` : ''}
+        <span class="hint">This project still needs ${unitQty(missing(k), k.unit)}.</span>
+        <p id="pk-warn" class="hint"></p>
+      </div>
+      <div class="btnrow"><button class="btn primary" data-act="assign" style="flex:1">Set aside for this project</button><button class="btn" data-act="pickBack">Back</button></div>`);
+    pickWarn();
+    return;
+  }
+  const ql = q.toLowerCase();
+  const rows = S.fabrics.filter(x => !ql || [fabLabel(x), x.maker, x.collection, ...x.cats.map(catName)].join(' ').toLowerCase().includes(ql))
+    .map(x => ({x, free:r3(x.qty - spokenFor(x.id))}))
+    .sort((a, b) => ((b.x.kind === want) - (a.x.kind === want)) || (b.free - a.free));
+  openSheet(`
+    <div class="sechead"><h2>Pick fabric for ${esc(compLabel(k).toLowerCase())}</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+    <p class="muted">Still need ${unitQty(missing(k), k.unit)}. ${want ? (want === 'precut' ? 'Precuts' : 'Yardage') + ' is listed first.' : ''}</p>
+    <label class="search">${I.search}<input id="pk-q" type="search" placeholder="Search your stash" value="${esc(q)}" data-input="pickQ" autofocus></label>
+    <div class="picklist" id="pk-list">${pickRows(rows)}</div>`);
+}
+function pickRows(rows){
+  return rows.map(({x, free}) => `<button class="pickrow" data-act="pickFabric" data-v="${x.id}"><span class="swatch" style="${swatchCss(x.swatch)}"></span><span class="pr"><b>${esc(fabLabel(x))}</b><small>${esc(fabKicker(x))} · ${free > 0 ? `<span style="color:var(--good);font-weight:700">${fabQty(x, free)} free</span> of ${fabQty(x, x.qty)}` : free === 0 ? `none free of ${fabQty(x, x.qty)}` : `<span style="color:var(--bad);font-weight:700">short by ${fabQty(x, -free)}</span>, all ${fabQty(x, x.qty)} set aside`}</small></span></button>`).join('') || '<p class="muted">No fabric matches.</p>';
+}
+function pickWarn(){
+  const el = $('#pk-warn'); if (!el) return;
+  const x = fab(ui.pick.fid), v = parseQty($('#pk-qty').value), free = r3(x.qty - spokenFor(x.id));
+  el.innerHTML = isNaN(v) ? '' : v > free ? `<span style="color:var(--warn);font-weight:700">That's more than you have free. You can still set it aside, and the project will show that your stash is short.</span>` : '';
+}
+
+/* ---------- finish ---------- */
+function finishPreview(p){
+  const lines = [];
+  p.components.forEach(k => k.allocs.forEach(a => { const x = fab(a.fabricId); if (!x) return; const take = Math.min(a.qty, x.qty); const left = r3(x.qty - take);
+    lines.push(`<li class="${left <= 0 ? 'gone' : ''}">${fabQty(x, take)} of ${esc(fabLabel(x))} → ${left > 0 ? fabQty(x, left) + ' left' : 'used up, removed from stash'}</li>`); }));
+  return lines.join('');
+}
+function finishProject(p){
+  const report = [], gone = new Set();
+  p.components.forEach(k => k.allocs.forEach(a => {
+    const x = fab(a.fabricId); if (!x) return;
+    const take = r3(Math.min(a.qty, x.qty));
+    a.qtyDeducted = take; a.snapshot = {label:fabLabel(x), swatch:x.swatch};
+    x.qty = r3(x.qty - take);
+    if (x.qty <= 0) { gone.add(x.id); report.push({c:'gone', t:`Used ${fabQty(x, take)} of ${fabLabel(x)}. All used up, so it's off your stash.`}); }
+    else report.push({c:'', t:`Used ${fabQty(x, take)} of ${fabLabel(x)}. ${fabQty(x, x.qty)} left.`});
+  }));
+  gone.forEach(fid => {
+    const x = fab(fid);
+    S.projects.forEach(o => {
+      if (o.id === p.id) return;
+      o.components.forEach(k => {
+        const before = k.allocs.length;
+        if (active(o)) k.allocs = k.allocs.filter(a => a.fabricId !== fid);
+        else k.allocs.forEach(a => { if (a.fabricId === fid) a.fabricId = null; });
+        if (active(o) && k.allocs.length < before) { report.push({c:'moved', t:`${fabLabel(x)} was also set aside for ${o.name} (${compLabel(k).toLowerCase()}). That item is back on Still needed.`}); touch(o); }
+      });
+    });
+    p.components.forEach(k => k.allocs.forEach(a => { if (a.fabricId === fid) a.fabricId = null; }));
+    S.fabrics = S.fabrics.filter(f => f.id !== fid);
+  });
+  p.status = 'finished'; p.dateFinished = TODAY; if (!p.dateStarted) p.dateStarted = TODAY; touch(p);
+  save();
+  return report;
+}
+
+/* The "Finished!" sheet: the quilt is pieced together square by square, the binding is stitched on around
+   the edge, and a quilt label with the finish date is sewn into the corner. Then what changed in the stash. */
+function finishedSheet(p, rep){
+  const photo = hasPhoto(p);
+  const tk = took(p.dateStarted, p.dateFinished);
+  // Binding: a dashed rounded rectangle just inside the edge. A white mask path drawn with stroke-dashoffset
+  // reveals it, so it looks like it's being stitched on. pathLength="1" lets the CSS use 0–1 offsets.
+  const edge = 'M8 8H312V192H8Z';
+  const binding = `<svg viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true">
+    <defs><mask id="sew-mask" maskUnits="userSpaceOnUse" x="-10" y="-10" width="340" height="220"><path class="draw" d="${edge}" pathLength="1"/></mask></defs>
+    <path class="binding" d="${edge}" mask="url(#sew-mask)"/></svg>`;
+  openSheet(`
+    <div class="done-hero" role="img" aria-label="${esc(p.name)}, finished">
+      ${projImage(p, 8, 5, true)}
+      ${binding}
+      <div class="done-label">Finished<small>${fmtDate(p.dateFinished, 1)}</small></div>
+    </div>
+    <div class="done-head"><h2>${esc(p.name)} is done!</h2><p>${[tk, p.finishedSize].filter(Boolean).map(esc).join(' · ')}</p></div>
+    <div class="section"><b>What changed in your stash</b>
+      <ul class="report">${rep.map(r => `<li class="${r.c}">${esc(r.t)}</li>`).join('') || '<li>Nothing. No stash fabric was set aside.</li>'}</ul></div>
+    ${photo ? '' : `<div class="card" style="display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border:0"><b>Add a photo of the finished ${esc(TYPES[p.type].label.toLowerCase())}?</b><span class="muted">It becomes the main photo. Earlier photos stay in the gallery.</span>
+    <label class="btn primary">${I.camera} Add finished photo<input type="file" accept="image/*" class="vh" data-change="addPhoto" data-pid="${p.id}" data-main="1" data-done="1"></label></div>`}
+    <button class="btn" data-act="closeSheet">${photo ? 'Done' : 'Maybe later'}</button>`);
+}
+
+/* ---------- photos ---------- */
+function resizeImage(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { const img = new Image(); img.onload = () => {
+      const max = 1000, s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.75)); };
+      img.onerror = rej; img.src = r.result; };
+    r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+
+/* ---------- actions ---------- */
+// After signing in, go to the page she was trying to open (for example a home-screen shortcut to the stash).
+// The address hasn't changed in that case, so no hashchange fires: render it directly.
+function goAfterSignIn(){
+  const h = location.hash.slice(1);
+  if (!h || PUBLIC.includes(h)) location.hash = 'stash'; else route();
+}
+const A = {
+  go:el => { location.hash = el.dataset.to; },
+  peekSw:el => { peekSw = +el.dataset.i; el.closest('.pk').outerHTML = peekStash(); const n = $('#peek .pk-stash'); n.classList.add('seen'); n.querySelector('.fan-sw.on').focus({preventScroll:true}); },
+  closeSheet,
+  confirmOk:() => { const f = ui.onConfirm; closeSheet(); f && f(); },
+  menu:() => openSheet(`<div class="sechead"><h2>Menu</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+    <p class="muted">Signed in with a sample account.</p>
+    ${themeChoice()}
+    <div class="menu-list"><button class="btn" data-act="download">${I.down} Download my stash</button><button class="btn" data-act="goLanding">See the welcome page</button><button class="btn" data-act="askReset">Reset sample data</button><button class="btn danger" data-act="signOut">Sign out</button></div>`),
+  toggleTheme:() => { applyTheme(isDark() ? 'light' : 'dark'); rerender(); },
+  setTheme:el => { applyTheme(el.dataset.v); rerender(); A.menu(); },
+  setBg:el => { applyBg(el.dataset.v); try { localStorage.setItem('sewing-stash-background', el.dataset.v); } catch (e) {} A.menu(); },
+  goLanding:() => { closeSheet(); location.hash = 'landing'; },
+  download:() => { closeSheet(); toast('In the real app this saves a spreadsheet of your fabric and projects'); },
+  signOut:() => { closeSheet(); S.signedIn = false; save(); location.hash = 'signin'; toast('Signed out'); },
+  fakeSignIn:() => { S.signedIn = true; save(); goAfterSignIn(); toast('Signed in (prototype, nothing was checked)'); },
+  fakeConfirm:() => { S.signedIn = true; save(); goAfterSignIn(); toast('Email confirmed. Welcome!'); },
+  resendConfirm:() => {
+    const b = $('#ce-resend'), n = $('#ce-note'); if (!b || b.disabled) return;
+    b.disabled = true; n.textContent = 'Sent. It can take a minute to arrive.';
+    let s = 60; b.textContent = `Send it again (${s})`;
+    const t = setInterval(() => { s--; if (!document.body.contains(b)) { clearInterval(t); return; }
+      if (s <= 0) { clearInterval(t); b.disabled = false; b.textContent = 'Send it again'; n.textContent = ''; } else b.textContent = `Send it again (${s})`; }, 1000);
+  },
+  askReset:() => confirmSheet('Reset sample data?', '<p>This puts back the original sample fabric and projects. Anything you added or changed in the prototype will be lost.</p>', 'Reset', () => { const si = S.signedIn; S = seed(); S.signedIn = si; save(); ui.form = null; ui.formFor = null; route(true); toast('Sample data reset'); }, true),
+
+  stashFilters:stashFilterSheet,
+  stashDir:() => { ui.stash.dir = ui.stash.dir === 'asc' ? 'desc' : 'asc'; updateStashList(); },
+  stashSortCol:el => { const c = el.dataset.col; if (ui.stash.sort === c) ui.stash.dir = ui.stash.dir === 'asc' ? 'desc' : 'asc'; else { ui.stash.sort = c; ui.stash.dir = ['qty', 'spoken', 'avail', 'added'].includes(c) ? 'desc' : 'asc'; } $('#stash-sort').value = c; updateStashList(); },
+  stashUnchip:el => { const k = el.dataset.k, f = ui.stash; if (k.startsWith('cat:')) f.cats = f.cats.filter(c => c !== k.slice(4)); else f[k] = typeof f[k] === 'boolean' ? false : ''; updateStashList(); },
+  stashClear:() => { Object.assign(ui.stash, {q:'', kind:'', cats:[], precutType:'', maker:'', amount:'', used:''}); $('#stash-q').value = ''; updateStashList(); },
+  stashDirSheet:() => { A.stashDir(); stashFilterSheet(); },
+  stashClearSheet:() => { A.stashClear(); stashFilterSheet(); },
+  sf:el => { ui.stash[el.dataset.k] = el.dataset.v; updateStashList(); stashFilterSheet(); },
+  sfCat:el => { const v = el.dataset.v, f = ui.stash; f.cats = f.cats.includes(v) ? f.cats.filter(c => c !== v) : f.cats.concat(v); updateStashList(); stashFilterSheet(); },
+
+  formKind:el => { ui.form.kind = el.dataset.v; if (el.dataset.v === 'precut' && !ui.form.precutType) ui.form.precutType = 'Charm Pack'; rerender(); },
+  step:el => { const n = Math.max(0, Math.round((parseQty(ui.form.qtyText) || 0) + Number(el.dataset.v))); ui.form.qtyText = String(n); $('#ff-qty').value = n; },
+  qtyAdd:el => { const n = r3((parseQty(ui.form.qtyText) || 0) + Number(el.dataset.v)); ui.form.qtyText = fmtNum(n); $('#ff-qty').value = ui.form.qtyText; },
+  qtyClear:() => { ui.form.qtyText = ''; $('#ff-qty').value = ''; $('#ff-qty').focus(); },
+  catRemove:el => { ui.form.cats = ui.form.cats.filter(c => c !== el.dataset.v); rerender(); },
+  catPick:el => { ui.form.cats.push(el.dataset.v); rerender(); },
+  catAdd:() => {
+    const name = $('#ff-cat').value.trim(); if (!name) return;
+    let c = S.categories.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!c) { c = {id:uid('c'), name}; S.categories.push(c); save(); toast(`New category "${name}" made`); }
+    if (!ui.form.cats.includes(c.id)) ui.form.cats.push(c.id);
+    rerender(); setTimeout(() => $('#ff-cat') && $('#ff-cat').focus(), 0);
+  },
+  askDeleteFabric:el => { const x = fab(el.dataset.v); const n = fabricProjects(x.id).length;
+    confirmSheet(`Delete ${esc(fabTitle(x))}?`, `<p>This removes it from your stash.${n ? ` It's set aside for ${n} project${n === 1 ? '' : 's'}; those items will move back to Still needed.` : ''}</p>`, 'Delete fabric', () => {
+      S.projects.forEach(p => p.components.forEach(k => { if (active(p)) k.allocs = k.allocs.filter(a => a.fabricId !== x.id); else k.allocs.forEach(a => { if (a.fabricId === x.id) { a.snapshot = a.snapshot || {label:fabLabel(x), swatch:x.swatch}; a.fabricId = null; } }); }));
+      S.fabrics = S.fabrics.filter(f => f.id !== x.id); save(); location.hash = 'stash'; toast('Fabric deleted'); }, true); },
+
+  projView:el => { ui.projects.view = el.dataset.v; rerender(); },
+  // From a ticked shopping item: open Add fabric already filled in, and set the new fabric aside for that item.
+  shopAdd:el => { const p = proj(el.dataset.p), k = p.components.find(c => c.id === el.dataset.k);
+    startForm(null);
+    Object.assign(ui.form, k.unit === 'precuts' ? {kind:'precut'} : {kind:'yardage', name:`${compLabel(k)} for ${p.name}`, fabricType:k.component === 'batting' ? 'Batting' : ''});
+    ui.form.qtyText = fmtNum(missing(k));
+    ui.form.assignTo = {pid:p.id, kid:k.id};
+    ui.formFor = 'fabric-new'; location.hash = 'fabric-new'; },
+  projFilters:projFilterSheet,
+  projStatus:el => { ui.projects.status = el.dataset.v; rerender(); projFilterSheet(); },
+  projShort:() => { ui.projects.short = !ui.projects.short; rerender(); projFilterSheet(); },
+  projType:el => { ui.projects.type = el.dataset.v; rerender(); projFilterSheet(); },
+  projUnchip:el => { const k = el.dataset.k; ui.projects[k] = k === 'short' ? false : ''; rerender(); },
+  projClear:() => { Object.assign(ui.projects, {status:'', short:false, type:''}); rerender(); },
+  npOtherAdd:() => { ui.form.others.push({label:'', qty:'', unit:'each'}); rerender(); const i = ui.form.others.length - 1; setTimeout(() => $('#np-ol-' + i) && $('#np-ol-' + i).focus(), 0); },
+  npOtherRemove:el => { ui.form.others.splice(Number(el.dataset.i), 1); rerender(); },
+
+  startProject:el => { const p = proj(el.dataset.v); p.status = 'in_progress'; if (!p.dateStarted) p.dateStarted = TODAY; touch(p); save(); rerender(); toast(`Started today, ${fmtDate(TODAY)}`); },
+  askFinish:el => { const p = proj(el.dataset.v); const prev = finishPreview(p);
+    const open = p.components.filter(k => k.qtyNeeded > 0 && missing(k) > 0);
+    const shortHere = [...new Set(p.components.flatMap(k => k.allocs.map(a => a.fabricId)).filter(Boolean))].map(fab).filter(x => x && shortBy(x) > 0);
+    confirmSheet(`Finish ${esc(p.name)}?`, `
+      ${open.length ? `<div class="warnbox"><b>Still needed: ${esc(open.map(k => unitQty(missing(k), k.unit) + ' ' + compLabel(k).toLowerCase()).join(', '))}</b><span>That's fine if you used fabric that isn't in your stash. Otherwise, pick it from your stash first.</span></div>` : ''}
+      <p>We'll mark it finished today and take the fabric you set aside out of your stash:</p>
+      ${prev ? `<ul class="report">${prev}</ul>` : '<p class="muted">No stash fabric was set aside, so your stash won\'t change.</p>'}
+      ${shortHere.length ? `<p class="shortnote">${esc(shortHere.map(x => fabTitle(x)).join(', '))}: you only have ${shortHere.map(x => fabQty(x, x.qty)).join(', ')}, so only that much comes out.</p>` : ''}
+      <p><b>This can't be undone.</b> If you move it back to in progress later, the fabric won't come back to your stash.</p>`, 'Finish project', () => {
+      const rep = finishProject(p); rerender(); finishedSheet(p, rep); }, 'thread'); },
+  askReopen:el => { const p = proj(el.dataset.v);
+    confirmSheet('Move back to in progress?', '<p>The finish date will be cleared. <b>Fabric that was taken out of your stash will not be put back.</b> You can add it again by hand if you need to.</p>', 'Move back', () => { p.status = 'in_progress'; p.dateFinished = null; touch(p); save(); rerender(); }); },
+  editInfo:el => { const p = proj(el.dataset.v);
+    openSheet(`<div class="sechead"><h2>Project info</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+      <form class="form" data-submit="saveInfo" data-p="${p.id}">
+        <div class="field"><label for="ei-name">Name</label><input id="ei-name" value="${esc(p.name)}"></div>
+        <div class="grid2">
+          <div class="field"><label for="ei-type">Type</label><select id="ei-type">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select></div>
+          <div class="field"><label for="ei-status">Status</label><select id="ei-status" ${p.status === 'finished' ? 'disabled' : ''}>${['planned', 'in_progress'].map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${STATUS[s]}</option>`).join('')}${p.status === 'finished' ? '<option selected>Finished</option>' : ''}</select></div>
+          <div class="field"><label for="ei-size">Finished size</label><input id="ei-size" value="${esc(p.finishedSize)}"></div>
+          <div class="field"><label for="ei-block">Block size</label><input id="ei-block" value="${esc(p.blockSize)}"></div>
+          <div class="field"><label for="ei-ds">Date started</label><input id="ei-ds" type="date" value="${p.dateStarted || ''}"></div>
+          <div class="field"><label for="ei-df">Date finished</label><input id="ei-df" type="date" value="${p.dateFinished || ''}" ${p.status === 'finished' ? '' : 'disabled'}></div>
+        </div>
+        <span class="hint">Use "Finish project" on the project page to mark it finished. That also updates your stash.</span>
+        <div class="btnrow"><button class="btn primary" type="submit" style="flex:1">Save</button><button type="button" class="btn danger" data-act="askDeleteProject" data-v="${p.id}">${I.trash} Delete project</button></div>
+      </form>`); },
+  askDeleteProject:el => { const p = proj(el.dataset.v);
+    confirmSheet(`Delete ${esc(p.name)}?`, `<p>This removes the project, its notes and photos. ${active(p) ? 'Fabric set aside for it goes back to being free in your stash.' : 'Your stash is not changed.'} This can't be undone.</p>`, 'Delete project', () => { S.projects = S.projects.filter(x => x.id !== p.id); save(); location.hash = 'projects'; toast('Project deleted'); }, true); },
+  toggleEdit:el => { ui.editItems[el.dataset.v] = !ui.editItems[el.dataset.v]; rerender(); },
+  removeComp:el => { const p = proj(el.dataset.p), k = p.components.find(c => c.id === el.dataset.k);
+    const doIt = () => { p.components = p.components.filter(c => c !== k); touch(p); save(); rerender(); };
+    if (k.allocs.length) confirmSheet(`Remove ${esc(compLabel(k).toLowerCase())}?`, '<p>The fabric you picked for it goes back to being free in your stash.</p>', 'Remove', doIt, true); else doIt(); },
+
+  pick:el => { ui.pick = {pid:el.dataset.p, kid:el.dataset.k, q:''}; pickerSheet(); },
+  pickFabric:el => { ui.pick.fid = el.dataset.v; ui.pick.qty = undefined; pickerSheet(); },
+  pickBack:() => { ui.pick.fid = null; pickerSheet(); },
+  pickAdd:el => { const i = $('#pk-qty'); i.value = fmtNum(r3((parseQty(i.value) || 0) + Number(el.dataset.v))); pickWarn(); },
+  pickClear:() => { const i = $('#pk-qty'); i.value = ''; i.focus(); pickWarn(); },
+  assign:() => {
+    const v = parseQty($('#pk-qty').value);
+    if (!(v > 0)) { toast('Enter an amount, like 1 1/2'); return; }
+    const p = proj(ui.pick.pid), k = p.components.find(c => c.id === ui.pick.kid), x = fab(ui.pick.fid);
+    const ex = k.allocs.find(a => a.fabricId === x.id);
+    if (ex) ex.qty = r3(ex.qty + v); else k.allocs.push({id:uid('a'), fabricId:x.id, qty:v});
+    touch(p); save(); closeSheet(); rerender(); toast(`${fabQty(x, v)} of ${fabTitle(x)} set aside`);
+  },
+  editAlloc:el => { const p = proj(el.dataset.p), k = p.components.find(c => c.id === el.dataset.k), a = k.allocs.find(z => z.id === el.dataset.a), x = fab(a.fabricId);
+    ui.alloc = {p, k, a};
+    openSheet(`<div class="sechead"><h2>${esc(compLabel(k))}</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+      <div class="pickrow" style="cursor:default"><span class="swatch" style="${swatchCss(x.swatch)}"></span><span class="pr"><b>${esc(fabLabel(x))}</b><small>You have ${fabQty(x, x.qty)} · ${fabQty(x, spokenFor(x.id))} spoken for in all projects</small></span></div>
+      <div class="field"><label for="ea-qty">Amount set aside</label><input id="ea-qty" inputmode="decimal" value="${fmtNum(a.qty)}" autofocus></div>
+      <div class="btnrow"><button class="btn primary" data-act="saveAlloc" style="flex:1">Save</button><button class="btn danger" data-act="unassign">Put back in stash</button></div>`); },
+  saveAlloc:() => { const v = parseQty($('#ea-qty').value); if (!(v > 0)) { toast('Enter an amount, like 3/4'); return; } ui.alloc.a.qty = v; touch(ui.alloc.p); save(); closeSheet(); rerender(); toast('Saved'); },
+  unassign:() => { const {p, k, a} = ui.alloc; k.allocs = k.allocs.filter(z => z !== a); touch(p); save(); closeSheet(); rerender(); toast('Moved back to Still needed'); },
+
+  viewPhoto:el => { const p = proj(el.dataset.p), ph = p.photos.find(x => x.id === el.dataset.ph); ui.photo = {p, ph};
+    openSheet(`<div class="sechead"><h2>Photo</h2><button class="iconbtn" data-act="closeSheet" aria-label="Close">${I.close}</button></div>
+      <div class="bigphoto"><img src="${ph.src}" alt=""></div>
+      <div class="field"><label for="ph-cap">Caption <span class="muted">(optional)</span></label><input id="ph-cap" value="${esc(ph.caption || '')}" placeholder="e.g. Blocks laid out on the bed"></div>
+      <div class="btnrow"><button class="btn primary" data-act="savePhoto" style="flex:1">Save</button>${p.mainPhotoId === ph.id ? '' : `<button class="btn" data-act="mainPhoto">Set as main photo</button>`}<button class="btn danger" data-act="askDeletePhoto">${I.trash} Delete</button></div>`); },
+  savePhoto:() => { ui.photo.ph.caption = $('#ph-cap').value; save(); closeSheet(); rerender(); },
+  mainPhoto:() => { ui.photo.p.mainPhotoId = ui.photo.ph.id; ui.photo.ph.caption = $('#ph-cap').value; touch(ui.photo.p); save(); closeSheet(); rerender(); toast('Main photo set'); },
+  askDeletePhoto:() => { const {p, ph} = ui.photo; confirmSheet('Delete this photo?', '<p>This can\'t be undone.</p>', 'Delete photo', () => { p.photos = p.photos.filter(x => x !== ph); if (p.mainPhotoId === ph.id) p.mainPhotoId = null; save(); rerender(); toast('Photo deleted'); }, true); },
+
+  addNote:el => { const p = proj(el.dataset.v); const n = {id:uid('n'), body:'', created:TODAY, isNew:true}; p.notes.push(n); ui.editingNote = n.id; rerender(); setTimeout(() => { const t = $('#note-' + n.id); t && t.focus(); }, 30); },
+  editNote:el => { ui.editingNote = el.dataset.n; rerender(); setTimeout(() => { const t = $('#note-' + el.dataset.n); t && t.focus(); }, 30); },
+  saveNote:el => { const p = proj(el.dataset.p), n = p.notes.find(x => x.id === el.dataset.n); n.body = $('#note-' + n.id).value.trim(); delete n.isNew; if (!n.body) p.notes = p.notes.filter(x => x !== n); ui.editingNote = null; touch(p); save(); rerender(); },
+  cancelNote:el => { const p = proj(el.dataset.p), n = p.notes.find(x => x.id === el.dataset.n); if (n.isNew) p.notes = p.notes.filter(x => x !== n); ui.editingNote = null; rerender(); },
+  deleteNote:el => { const p = proj(el.dataset.p); p.notes = p.notes.filter(x => x.id !== el.dataset.n); ui.editingNote = null; save(); rerender(); toast('Note deleted'); },
+};
+
+const INPUT = {
+  stashQ:el => { ui.stash.q = el.value; updateStashList(); },
+  projQ:el => { ui.projects.q = el.value; updateProjList(); },
+  pickQ:el => {
+    ui.pick.q = el.value; const ql = el.value.toLowerCase();
+    const p = proj(ui.pick.pid), k = p.components.find(c => c.id === ui.pick.kid);
+    const want = k.unit === 'precuts' ? 'precut' : k.unit === 'yards' ? 'yardage' : null;
+    const rows = S.fabrics.filter(x => !ql || [fabLabel(x), x.maker, x.collection, ...x.cats.map(catName)].join(' ').toLowerCase().includes(ql))
+      .map(x => ({x, free:r3(x.qty - spokenFor(x.id))})).sort((a, b) => ((b.x.kind === want) - (a.x.kind === want)) || (b.free - a.free));
+    $('#pk-list').innerHTML = pickRows(rows);
+  },
+  pickQty:() => pickWarn(),
+  npQty:el => { ui.form.items[el.dataset.k].qty = el.value; },
+  npOther:el => { ui.form.others[Number(el.dataset.i)][el.dataset.f] = el.value; },
+};
+const CHANGE = {
+  peekTick:el => el.closest('li').classList.toggle('done', el.checked),
+  rerender:() => rerender(),
+  npType:el => { ui.form.type = el.value; ui.form.items = npTemplate(el.value); if (!TYPES[el.value].comps.other) ui.form.others = []; rerender(); },
+  npItem:el => { const it = ui.form.items[el.dataset.k]; it.on = el.checked; rerender(); if (it.on) setTimeout(() => $('#np-q-' + el.dataset.k) && $('#np-q-' + el.dataset.k).focus(), 0); },
+  npUnit:el => { ui.form.items[el.dataset.k].unit = el.value; },
+  npOtherUnit:el => { ui.form.others[Number(el.dataset.i)].unit = el.value; },
+  stashSort:el => { ui.stash.sort = el.value; ui.stash.dir = ['qty', 'spoken', 'avail', 'added'].includes(el.value) ? 'desc' : 'asc'; $('#stash-sort').value = el.value; updateStashList(); if (el.id === 'sf-sort') stashFilterSheet(); },
+  sfSel:el => { ui.stash[el.dataset.k] = el.value; updateStashList(); stashFilterSheet(); },
+  projSort:el => { ui.projects.sort = el.value; $('#proj-sort').value = el.value; updateProjList(); },
+  compQty:el => { const p = proj(el.dataset.p), k = p.components.find(c => c.id === el.dataset.k); const v = el.value.trim() === '' ? 0 : parseQty(el.value);
+    if (isNaN(v)) { toast('Try a number like 1 1/2 or 0.75'); el.value = k.qtyNeeded ? fmtNum(k.qtyNeeded) : ''; return; }
+    k.qtyNeeded = v; touch(p); save(); el.value = v ? fmtNum(v) : ''; },
+  compUnit:el => { const p = proj(el.dataset.p), k = p.components.find(c => c.id === el.dataset.k); k.unit = el.value; save(); },
+  compLabel:el => { const p = proj(el.dataset.p), k = p.components.find(c => c.id === el.dataset.k); k.label = el.value; save(); },
+  addComp:el => { if (!el.value) return; const p = proj(el.dataset.p); p.components.push({id:uid('k'), component:el.value, label:'', unit:COMP[el.value].unit, qtyNeeded:0, required:false, allocs:[]}); touch(p); save(); rerender(); },
+  shopTick:el => { if (el.checked) S.shopDone[el.dataset.k] = true; else delete S.shopDone[el.dataset.k]; save(); rerender(); },
+  addPhoto:async el => {
+    const file = el.files && el.files[0]; if (!file) return;
+    const p = proj(el.dataset.pid);
+    try {
+      const src = await resizeImage(file);
+      const ph = {id:uid('ph'), src, caption:'', completed:!!el.dataset.done, created:TODAY};
+      p.photos.push(ph);
+      if (el.dataset.main || !p.mainPhotoId) p.mainPhotoId = ph.id;
+      touch(p); save(); closeSheet(); rerender(); toast(el.dataset.done ? 'Finished photo added' : 'Photo added');
+    } catch (e) { toast("That file couldn't be opened as a photo"); }
+  },
+};
+const SUBMIT = {
+  fakeSignIn:() => A.fakeSignIn(),
+  forgot:() => { $('#fp-note').textContent = "If there's an account for that email, we've sent a link. It works for 1 hour."; },
+  emailSignUp:() => { ui.checkEmail = ($('#au-email').value || '').trim(); location.hash = 'check-email'; },
+  saveFabric:() => {
+    const F = ui.form;
+    const qty = parseQty(F.qtyText);
+    const pt = F.precutType === '__custom' ? F.customType.trim() : F.precutType;
+    ui.formErr = '';
+    if (F.kind === 'yardage' && !F.name.trim()) ui.formErr = {f:'ff-name', m:'Give the fabric a short description, like "Navy flannel".'};
+    else if (F.kind === 'precut' && !pt) ui.formErr = {f:'ff-ct', m:'Type the kind of precut, like "Mini Charm Pack".'};
+    else if (isNaN(qty) || qty < 0) ui.formErr = {f:'ff-qty', m:F.kind === 'precut' ? 'Enter how many you have, like 2.' : 'Enter how many yards, like 1 1/2.'};
+    if (ui.formErr) { rerender(); focusErr(); return; }
+    const data = {kind:F.kind, precutType:F.kind === 'precut' ? pt : '', name:F.name.trim(), fabricType:F.kind === 'yardage' ? F.fabricType : '', collection:F.collection.trim(), maker:F.maker.trim(), qty, cats:F.cats.slice(), notes:F.notes, dateAdded:F.dateAdded || TODAY};
+    if (F.id) { Object.assign(fab(F.id), data); toast('Saved'); }
+    else {
+      const nf = Object.assign({id:uid('f'), swatch:PRESETS[S.fabrics.length % PRESETS.length]}, data);
+      S.fabrics.push(nf);
+      const to = F.assignTo && proj(F.assignTo.pid), k = to && to.components.find(c => c.id === F.assignTo.kid);
+      if (k && qty > 0) {
+        k.allocs.push({id:uid('a'), fabricId:nf.id, qty:r3(Math.min(qty, missing(k)) || qty)}); touch(to); delete S.shopDone[k.id];
+        save(); ui.formFor = null; location.hash = 'shopping'; toast(`Added, and set aside for ${to.name}`); return;
+      }
+      toast('Added to your stash');
+    }
+    save(); ui.formFor = null; location.hash = 'stash';
+  },
+  createProject:() => {
+    const F = ui.form;
+    ui.formErr = !F.name.trim() ? {f:'np-name', m:'Give the project a name.'} : !F.finishedSize.trim() ? {f:'np-size', m:'Enter the finished size, like 60" x 72".'} : null;
+    const t = TYPES[F.type];
+    const amt = (s, what, field) => { if (!String(s).trim()) return 0; const v = parseQty(s); if (isNaN(v) || v < 0) { ui.formErr = ui.formErr || {f:field, m:`"${s}" isn't an amount for ${what}. Try something like 1 1/2 or 0.75.`}; return 0; } return v; };
+    const components = [];
+    for (const [k, it] of Object.entries(F.items)) if (it.on) components.push({id:uid('k'), component:k, label:'', unit:it.unit, qtyNeeded:amt(it.qty, COMP[k].label.toLowerCase(), 'np-q-' + k), required:t.comps[k] === 'req', allocs:[]});
+    F.others.forEach((o, i) => { if (o.label.trim() || String(o.qty).trim()) components.push({id:uid('k'), component:'other', label:o.label.trim() || 'Other', unit:o.unit, qtyNeeded:amt(o.qty, o.label.trim() || 'the other item', 'np-oq-' + i), required:false, allocs:[]}); });
+    if (ui.formErr) { rerender(); focusErr(); return; }
+    const p = {id:uid('p'), name:F.name.trim(), type:F.type, status:'planned', finishedSize:F.finishedSize.trim(), blockSize:t.block ? F.blockSize.trim() : '', dateStarted:null, dateFinished:null, updated:TODAY,
+      components, notes:[], photos:[], mainPhotoId:null};
+    const blanks = components.filter(k => !k.qtyNeeded).length;
+    S.projects.push(p); save(); ui.formFor = null; location.hash = 'project-' + p.id;
+    toast(blanks ? `Project created. ${blanks} item${blanks === 1 ? ' still needs' : 's still need'} an amount.` : 'Project created. Now pick fabric from your stash.');
+  },
+  saveInfo:form => {
+    const p = proj(form.dataset.p);
+    const name = $('#ei-name').value.trim(); if (!name) { toast('The project needs a name'); return; }
+    p.name = name; p.type = $('#ei-type').value; p.finishedSize = $('#ei-size').value.trim(); p.blockSize = $('#ei-block').value.trim();
+    if (p.status !== 'finished') {
+      const s = $('#ei-status').value;
+      if (s === 'planned') { p.dateStarted = null; } else if (s === 'in_progress' && p.status === 'planned' && !$('#ei-ds').value) $('#ei-ds').value = TODAY;
+      p.status = s;
+    }
+    if (p.status !== 'planned') p.dateStarted = $('#ei-ds').value || null;
+    if (p.status === 'finished') p.dateFinished = $('#ei-df').value || p.dateFinished;
+    touch(p); save(); closeSheet(); rerender(); toast('Saved');
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = A[el.dataset.act];
+  if (fn) { e.preventDefault(); fn(el, e); }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.input && INPUT[el.dataset.input]) INPUT[el.dataset.input](el, e);
+  if (el.dataset.field && ui.form) ui.form[el.dataset.field] = el.value;
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.field && ui.form) ui.form[el.dataset.field] = el.value;
+  if (el.dataset.change && CHANGE[el.dataset.change]) CHANGE[el.dataset.change](el, e);
+});
+document.addEventListener('submit', e => { e.preventDefault(); const fn = SUBMIT[e.target.dataset.submit]; if (fn) fn(e.target); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#sheet-root').hidden) closeSheet();
+  if (e.key === 'Enter' && e.target.id === 'ff-cat') { e.preventDefault(); A.catAdd(); }
+  if (e.key === 'Enter' && e.target.id === 'pk-qty') { e.preventDefault(); A.assign(); }
+  if (e.key === 'Enter' && e.target.matches('tr.row')) A.go(e.target);
+});
+
+/* ---------- router ---------- */
+function currentRoute(){
+  const h = location.hash.slice(1);
+  if (!h) return S.signedIn ? 'stash' : 'landing';
+  if (!S.signedIn && !PUBLIC.includes(h)) return 'signin';
+  return h;
+}
+function render(r){
+  const app = $('#app');
+  updatePhotoBg();
+  if (r === 'landing') { app.innerHTML = pageLanding(); peekReveal(); }
+  else if (r === 'signin' || r === 'signup') app.innerHTML = pageAuth(r);
+  else if (r === 'check-email') app.innerHTML = pageCheckEmail();
+  else if (r === 'forgot') app.innerHTML = pageForgot();
+  else if (r === 'stash') { app.innerHTML = pageStash(); updateStashList(); }
+  else if (r.startsWith('fabric-')) {
+    const id = r === 'fabric-new' ? null : r.slice(7);
+    if (ui.formFor !== r) { ui.formFor = r; if (!id || fab(id)) startForm(id); }
+    app.innerHTML = pageFabric(id);
+  }
+  else if (r === 'projects') { app.innerHTML = pageProjects(); updateProjList(); }
+  else if (r === 'project-new') {
+    if (ui.formFor !== r) { ui.formFor = r; ui.form = newProjectForm(); ui.formErr = null; }
+    app.innerHTML = pageNewProject();
+  }
+  else if (r.startsWith('project-')) app.innerHTML = pageProject(r.slice(8));
+  else if (r === 'shopping') app.innerHTML = pageShopping();
+  else app.innerHTML = shell(`<div class="empty"><h3>Page not found</h3><a class="btn" href="#stash">Go to stash</a></div>`, '');
+}
+function route(force){
+  const r = currentRoute();
+  const changed = r !== ui.lastRoute;
+  if (changed && !r.startsWith('fabric-') && r !== 'project-new') ui.formFor = null;
+  if (changed) ui.editingNote = null;
+  ui.lastRoute = r;
+  closeSheet();
+  render(r);
+  if (changed && !force) window.scrollTo(0, 0);
+}
+function rerender(){
+  const y = window.scrollY, a = document.activeElement && document.activeElement.id;
+  render(ui.lastRoute || currentRoute());
+  window.scrollTo(0, y);
+  if (a && $('#' + a)) $('#' + a).focus({preventScroll:true});
+}
+window.addEventListener('hashchange', () => route());
+route();
+</script>
