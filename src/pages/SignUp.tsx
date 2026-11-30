@@ -1,5 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { AuthField } from '../components/auth/AuthField'
+import { GoogleButton } from '../components/auth/GoogleButton'
+import { OrDivider } from '../components/auth/OrDivider'
 import styles from '../components/auth/Auth.module.css'
 import { useAuthForm } from '../components/auth/useAuthForm'
 import { signUp } from '../lib/authClient'
@@ -23,6 +25,8 @@ export default function SignUp() {
       <div className={styles.photo} aria-hidden="true" />
       <div className={styles.card}>
         <h1>Create your account</h1>
+        <GoogleButton next={next} />
+        <OrDivider />
         <form className={styles.form} onSubmit={onSubmit} noValidate>
           <AuthField id="name" label="Your name" autoComplete="name" enterKeyHint="next" required error={errors.name} />
           <AuthField

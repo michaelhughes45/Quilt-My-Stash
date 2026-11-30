@@ -47,3 +47,34 @@
 .field input[aria-invalid='true'] {
   border-color: var(--bad);
 }
+
+.google {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.gmark {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}

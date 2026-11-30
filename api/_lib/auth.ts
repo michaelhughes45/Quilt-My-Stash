@@ -1,9 +1,23 @@
 import { betterAuth } from 'better-auth'
 import { getPool } from './db.js'
-import { getEnv } from './env.js'
+import { refuseUnlistedEmails } from './allowlist.js'
+import { getEnv, type Env } from './env.js'
 import { HttpError } from './http.js'
 
 const DAY = 60 * 60 * 24
+
+/** Google, when its client id and secret are set. Without them the Google button shows a plain error. */
+function googleProvider(env: Env) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return {}
+  return {
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+      // Always show Google's account chooser, so a shared computer doesn't pick the last person.
+      prompt: 'select_account' as const,
+    },
+  }
+}
 
 function createAuth() {
   const env = getEnv()
@@ -17,6 +31,19 @@ function createAuth() {
       enabled: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
+    },
+    socialProviders: googleProvider(env),
+    // Google errors Better Auth can't tie to a sign-in attempt (an expired or missing state cookie)
+    // would otherwise land on its own /api/auth/error page. Send them to /signin like the rest.
+    onAPIError: { errorURL: `${env.BETTER_AUTH_URL}/signin` },
+    account: {
+      // A Google sign-in with the same email joins that account, but only once its email is
+      // confirmed (requireLocalEmailVerified, Better Auth's default). Never set trustedProviders.
+      accountLinking: { enabled: true, requireLocalEmailVerified: true },
+    },
+    databaseHooks: {
+      // Covers email sign-up and a first Google sign-in. Empty ALLOWED_EMAILS = anyone.
+      user: { create: { before: refuseUnlistedEmails(env.ALLOWED_EMAILS) } },
     },
     session: {
       // Long sessions so the home-screen app stays signed in.

@@ -1,18 +1,30 @@
-# Current Feature
+# Current Feature: Auth: Google and Allowed Emails
 
-<!-- Feature name and short description -->
+"Continue with Google", linking Google to an existing account with the same email, and the optional `ALLOWED_EMAILS` lock-down (spec `05-auth-google-allowlist-spec`).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Walk the user through creating a Google Cloud OAuth client (origin `http://localhost:3000`, redirect `http://localhost:3000/api/auth/callback/google`); they paste `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` into `.env` themself
+- Better Auth `socialProviders.google` with `account.accountLinking.enabled: true`; keep `requireLocalEmailVerified` (the default) and **never** set `trustedProviders`
+- Google sign-in with the same email as an unconfirmed password account is refused ("account not linked") with: "Sign in with your password first. After you confirm your email, Google will work too."
+- `ALLOWED_EMAILS` (comma-separated, trimmed, case-insensitive; empty/unset = anyone): pure `isEmailAllowed(email, list)` in `api/_lib/allowlist.ts` with tests, enforced by a database hook (`databaseHooks.user.create.before` or the current equivalent) on **both** email sign-up and first Google sign-in
+- Refused email shows "This app is private. Ask Mom's helper to add your email." on `/signin` / `/signup`
+- `GoogleButton` (big, outlined, Google "G") and `OrDivider` above the email form on both pages; OAuth errors come back to `/signin` with a friendly message
+- `authErrors.ts` maps the new error codes to plain messages (+ tests); `env.ts` and `.env.example` gain the Google and `ALLOWED_EMAILS` variables
+- `npm test`, `npm run lint` and `npm run build` pass
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype screen:** `pageAuth(mode)` in `prototype/sewing-stash.html` (line ~901): `.btn.gbtn.block` with a `.gmark` "G", then a `.or` divider, then the email form. Match it at 375px in light and dark.
+- Files: `api/_lib/auth.ts`, `api/_lib/allowlist.ts` (+ test), `api/_lib/env.ts`, `src/components/auth/GoogleButton.tsx`, `src/components/auth/OrDivider.tsx`, `src/pages/SignIn.tsx`, `src/pages/SignUp.tsx`, `src/lib/authErrors.ts` (+ test), `.env.example`.
+- Check the installed `better-auth@1.7.29` source/docs for the account-linking and database-hook APIs before writing code; record its linking behaviour in the History entry.
+- Never type or handle the user's Google credentials; they sign in themselves.
+- Linking must not let Google take over a password account whose email was never proven. Confirmed account + Google → same account is tested in spec 06.
+- Testing: Google sign-in creates an account and lands on `/stash`; unconfirmed password account + Google with the same email → not linked, plain message; with `ALLOWED_EMAILS` set, an unlisted email is refused on both paths and listed emails work.
 
 ## History
 
