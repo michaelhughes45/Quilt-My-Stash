@@ -1,18 +1,33 @@
-# Current Feature
+# Current Feature: Fractions Library
 
-<!-- Feature name and short description -->
+Pure helpers for typing and showing quantities as fractions, used by every form, list and API handler. No UI. Spec: `context/features/02-fractions-lib-spec.md`.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- `src/lib/fractions.ts` with `parseQty(input): number | null` accepting `"2"`, `"1.5"`, `".5"`, `"3/4"`, `"1 1/2"`, `"1-1/2"`, `"1½"`, `"1 ½"` and ¼ ½ ¾ ⅛ ⅜ ⅝ ⅞ ⅓ ⅔; trims whitespace; `null` for empty, negative, `x/0`, unreadable or over 9999
+- `formatQty(n)` rounds to the nearest ⅛: `"1 ½"`, `"¾"`, `"2"`, `"0"`; values that round up become the next whole (`1.97` → `"2"`)
+- `formatQtyUnit(n, unit, precutType?)` → `"1 ½ yd"`, `"1 Charm Pack"`, `"3 Charm Packs"`, `"1 zipper"`; `unitFor(kind)` maps precut → `precuts`, yardage → `yards`
+- `isWholeNumber`, `qtyEquals`, `isPositive` with a 1e-6 tolerance; `roundQty` to 3 decimals (matches `numeric(8,3)`)
+- `QUICK_YARDS = [0.25, 0.5, 0.75, 1]` for `QtyInput`
+- `src/lib/fractions.test.ts`: table-driven tests for every input form, the `null` cases, rounding (`0.06`, `0.0625`, `0.9999`, `1.9375`), unit plurals and precut names, and `qtyEquals(0.125 * 8, 1)`
+- `npm test`, `npm run lint` and `npm run build` pass
 
 ## Notes
 
-<!-- Any extra notes -->
+- No prototype screen: this ports the prototype's `parseQty` and `fmtNum` (`prototype/sewing-stash.html`, around line 475). `fmtNum` already rounds to the nearest ⅛ with `Math.round(n * 8)`, so `formatQty` matches it.
+- Differences from the prototype's `parseQty`, to record in the History entry when done:
+  - returns `null` instead of `NaN`
+  - adds `1-1/2`, `⅓` / `⅔`, the 9999 maximum and rejecting negatives
+  - the prototype strips "yd" / "yards" from the input; kept (Mom may type "2 yds")
+  - stricter: one number, one fraction, or a whole number plus a proper fraction (the prototype summed any list, so "1 1 1" was 3)
+  - input over 40 characters is refused before any regex runs (found in review: long input took ~0.5 s)
+- Precut counts are whole numbers, but `parseQty` doesn't enforce it; the fabric schema does (spec 09).
+- No `Intl` or locale formatting: Mom types `.` decimals.
+- Check the `PLAN.md` Verification case: `1 1/2` → 1.5 → `"1 ½"`.
 
 ## History
 
