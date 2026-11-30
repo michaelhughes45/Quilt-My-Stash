@@ -1,6 +1,9 @@
+import { waitUntil } from '@vercel/functions'
 import { betterAuth } from 'better-auth'
+import { resetPasswordLink, verifyEmailLink } from './authLinks.js'
 import { getPool } from './db.js'
 import { refuseUnlistedEmails } from './allowlist.js'
+import { sendPasswordResetEmail, sendVerificationEmail } from './email.js'
 import { getEnv, type Env } from './env.js'
 import { HttpError } from './http.js'
 
@@ -31,6 +34,26 @@ function createAuth() {
       enabled: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
+      // Email/password accounts can't sign in until the confirm link is used.
+      requireEmailVerification: true,
+      // The link is ours (authLinks.ts), built from BETTER_AUTH_URL and the token.
+      sendResetPassword: async ({ user, token }) => {
+        await sendPasswordResetEmail(user, resetPasswordLink(env.BETTER_AUTH_URL, token))
+      },
+      resetPasswordTokenExpiresIn: 60 * 60,
+      // A new password signs out every device (other devices may keep a cached session for up
+      // to the cookie cache's 5 minutes).
+      revokeSessionsOnPasswordReset: true,
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      // Signing in to an unconfirmed account sends a fresh link (so an expired one isn't a dead end).
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      expiresIn: DAY,
+      sendVerificationEmail: async ({ user, token }) => {
+        await sendVerificationEmail(user, verifyEmailLink(env.BETTER_AUTH_URL, token))
+      },
     },
     socialProviders: googleProvider(env),
     // Google errors Better Auth can't tie to a sign-in attempt (an expired or missing state cookie)
@@ -55,12 +78,21 @@ function createAuth() {
     rateLimit: {
       enabled: true,
       storage: 'database',
+      // Better Auth already limits sign-in, sign-up, request-password-reset and
+      // send-verification-email; setting the new password needs its own rule.
+      customRules: {
+        '/reset-password': { window: 60, max: 5 },
+        '/reset-password/*': { window: 60, max: 10 },
+      },
     },
     advanced: {
       // Vercel sets these to the real client address; without them every visitor shares one limit.
       ipAddress: { ipAddressHeaders: ['x-forwarded-for', 'x-real-ip'] },
       useSecureCookies: env.BETTER_AUTH_URL.startsWith('https://'),
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
+      // Emails are sent after the reply, so "forgot password" answers just as fast whether or
+      // not the account exists.
+      backgroundTasks: { handler: waitUntil },
     },
   })
 }

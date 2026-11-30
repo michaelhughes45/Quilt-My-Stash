@@ -4,6 +4,8 @@ import { z } from 'zod'
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), schema.optional())
 
+export const DEFAULT_EMAIL_FROM = 'Quilt My Stash <onboarding@resend.dev>'
+
 const postgresUrl = z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgres:// connection string')
 
 /**
@@ -26,8 +28,10 @@ export const envSchema = z.object({
       .filter(Boolean),
   ),
 
+  // Missing key = emails fail (and are logged); everything else still works.
   RESEND_API_KEY: optional(z.string()),
-  EMAIL_FROM: optional(z.string()),
+  // onboarding@resend.dev only delivers to the Resend account owner. Production uses a verified domain.
+  EMAIL_FROM: optional(z.string()).transform((v) => v ?? DEFAULT_EMAIL_FROM),
 
   BLOB_READ_WRITE_TOKEN: optional(z.string()),
 })

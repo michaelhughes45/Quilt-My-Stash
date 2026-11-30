@@ -25,5 +25,19 @@ export const signUpSchema = z.object({
     .max(PASSWORD_MAX, `Please use ${PASSWORD_MAX} characters or fewer.`),
 })
 
+export const forgotPasswordSchema = z.object({ email: emailField })
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(PASSWORD_MIN, `Please use at least ${PASSWORD_MIN} characters.`)
+      .max(PASSWORD_MAX, `Please use ${PASSWORD_MAX} characters or fewer.`),
+    confirm: z.string().min(1, 'Please type the new password again.'),
+  })
+  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'The two passwords don’t match. Please type them again.' })
+
 export type SignInInput = z.infer<typeof signInSchema>
 export type SignUpInput = z.infer<typeof signUpSchema>
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
