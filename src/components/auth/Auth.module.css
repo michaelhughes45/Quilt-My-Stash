@@ -78,3 +78,63 @@
   height: 1px;
   background: var(--line);
 }
+
+/* Check your email, forgot and reset password (prototype .mailmark, .sent-to, .sent-note, .back). */
+.mailmark {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+
+.mailmark svg {
+  width: 32px;
+  height: 32px;
+}
+
+.center {
+  text-align: center;
+}
+
+.sentTo {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+.sentNote {
+  color: var(--accent);
+  font-weight: 700;
+  min-height: 1.5em;
+}
+
+.success {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  font-weight: 700;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 700;
+  min-height: 44px;
+  width: fit-content;
+}
+
+.back svg {
+  width: 20px;
+  height: 20px;
+}
+
+.showToggle {
+  align-self: flex-start;
+}

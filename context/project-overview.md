@@ -220,7 +220,7 @@ projects 1──* project_images   (projects.main_image_id → one of them)
 | 🐘 Database | [Neon](https://neon.tech/docs) Postgres | `development` and `production` branches |
 | 🔌 DB driver | [`@neondatabase/serverless`](https://neon.tech/docs/serverless/serverless-driver) | `sql` tagged template + `Pool` for transactions; plain SQL migrations |
 | 🔐 Auth | [Better Auth](https://www.better-auth.com/docs) | Email/password + Google, password reset, tables in Neon |
-| 📧 Email | [Resend](https://resend.com/docs) | Password reset emails |
+| 📧 Email | [Resend](https://resend.com/docs) | Confirm-your-email and password reset emails |
 | 🖼️ Photos | [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) | Client uploads, resized in the browser first |
 | 🎨 Styling | Plain CSS + CSS Modules | Tokens ported from the prototype; Google Fonts Young Serif + Atkinson Hyperlegible |
 | ✅ Validation | [Zod](https://zod.dev/) | Shared schemas for forms and API |
@@ -328,7 +328,8 @@ api/
     db.ts                   # Neon sql + Pool
     auth.ts                 # Better Auth config + requireUser()
     env.ts                  # Zod-validated server env
-    email.ts                # Resend: password reset email
+    email.ts                # Resend: confirm-your-email and password reset emails
+    authLinks.ts            # links in emails, built from BETTER_AUTH_URL + token
     http.ts                 # json(), method switch, error → status
     rows.ts                 # snake_case rows → camelCase view types, toQty()
   _tests/                   # handler tests (fabrics.test.ts, ...); underscore so Vercel never deploys them

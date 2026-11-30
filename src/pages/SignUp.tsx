@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { AuthField } from '../components/auth/AuthField'
 import { GoogleButton } from '../components/auth/GoogleButton'
 import { OrDivider } from '../components/auth/OrDivider'
@@ -9,15 +9,19 @@ import { authErrorMessage } from '../lib/authErrors'
 import { PASSWORD_MIN, signUpSchema } from '../lib/validations/auth'
 
 /**
- * `/signup`. Until email confirmation arrives (spec 06) a new account is signed in straight away,
- * and `RedirectIfSignedIn` takes her to her stash.
+ * `/signup`. A new email account isn't signed in until its email is confirmed: Better Auth sends
+ * the link and she goes to `/check-email`. (An email that already has an account gets the same
+ * reply, so sign-up never says who has an account.)
  */
 export default function SignUp() {
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const next = params.get('next')
   const { errors, formError, busy, onSubmit } = useAuthForm(signUpSchema, async ({ name, email, password }) => {
     const { error } = await signUp.email({ name, email, password })
-    return error ? authErrorMessage(error) : null
+    if (error) return authErrorMessage(error)
+    navigate('/check-email', { state: { email } })
+    return null
   })
 
   return (

@@ -1,6 +1,8 @@
 import { PASSWORD_MIN } from './validations/auth'
 
 const NOT_ALLOWED = 'This app is private. Ask Mom’s helper to add your email.'
+export const RESET_LINK_EXPIRED = 'This link has expired or was already used.'
+const CONFIRM_LINK_EXPIRED = 'That link has expired. Sign in and we’ll send a new one.'
 
 export interface AuthError {
   code?: string
@@ -27,6 +29,10 @@ export function authErrorMessage(error: AuthError): string {
       return 'Please use a shorter password.'
     case 'EMAIL_NOT_ALLOWED':
       return NOT_ALLOWED
+    case 'EMAIL_NOT_VERIFIED':
+      return 'Please confirm your email first. We’ve sent you a new link.'
+    case 'INVALID_TOKEN':
+      return RESET_LINK_EXPIRED
     default:
       return 'Something went wrong. Please check your connection and try again.'
   }
@@ -46,5 +52,20 @@ export function googleErrorMessage(code: string): string {
       return 'Google sign-in was stopped. You can try again, or use your email and password.'
     default:
       return 'Google sign-in didn’t work. Please try again, or use your email and password.'
+  }
+}
+
+/**
+ * A plain message for the `?error=` code on `/signin`: an old or bad confirm-email link, or a
+ * Google sign-in that came back with a problem.
+ */
+export function signInPageErrorMessage(code: string): string {
+  switch (code) {
+    case 'TOKEN_EXPIRED':
+    case 'INVALID_TOKEN':
+    case 'USER_NOT_FOUND':
+      return CONFIRM_LINK_EXPIRED
+    default:
+      return googleErrorMessage(code)
   }
 }

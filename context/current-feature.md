@@ -1,18 +1,37 @@
-# Current Feature
+# Current Feature: Auth — Email Verification and Password Reset
 
-<!-- Feature name and short description -->
+Emails sent with Resend to confirm the email of new email/password accounts (required before sign-in) and for "Forgot your password?". Adds the `/check-email`, `/forgot-password` and `/reset-password` pages. Spec: `context/features/06-auth-password-reset-spec.md`.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- `api/_lib/email.ts`: `sendEmail({ to, subject, text, html })` through the Resend SDK (client created per send, so a missing key only fails sends), failures logged without the link or token; `sendPasswordResetEmail(user, url)` and `sendVerificationEmail(user, url)` with the spec's plain copy, one big button-style link + the plain URL, a text version, and the user's name HTML-escaped. Tests with Resend mocked.
+- `env.ts`: `RESEND_API_KEY` (user pastes it into `.env`), `EMAIL_FROM` defaulting to `Quilt My Stash <onboarding@resend.dev>`; both in `.env.example`.
+- Email verification in `auth.ts`: `requireEmailVerification: true`, `sendOnSignUp: true`, sent in the background, `autoSignInAfterVerification: true`, callback `/stash`, token valid 24 hours.
+- Password reset in `auth.ts`: `sendResetPassword` → `sendPasswordResetEmail`, `resetPasswordTokenExpiresIn: 3600`, `revokeSessionsOnPasswordReset: true`, link built on `${BETTER_AUTH_URL}/reset-password`, never a request host.
+- Forgot-password never reveals whether an account exists (same message, email sent in the background with `waitUntil` or the installed version's equivalent, similar timing).
+- Rate limiting covers forgot-password, reset and resend-verification.
+- `/check-email` (after email sign-up and when signing in to an unconfirmed account): spec copy, "Send it again" (disabled 60 s after each send, "Sent"), "Back to sign in".
+- An old or bad confirm link → `/signin` with "That link has expired. Sign in and we'll send a new one."
+- `/signin`: "Forgot your password?" link under the password field; `?reset=1` shows "Your password is changed. Sign in with your new password."
+- `/forgot-password`: email field, "Send me a link", always the same reply with "Back to sign in".
+- `/reset-password?token=…`: new password + confirm (8–128, must match, show/hide), "Save new password" → `/signin?reset=1`; a missing, invalid, expired or used token shows "This link has expired or was already used." with a button to request a new one.
+- Zod `forgotPasswordSchema`, `resetPasswordSchema` (+ tests); reset error codes → plain messages in `authErrors.ts`; new routes on `RequireAuth`'s public list.
+- `npm test`, `npm run lint`, `npm run build` pass; `auth-auditor` run before completing.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype screens:** `pageCheckEmail()` (`#check-email`, minus its "Pretend I tapped the link" button) and `pageForgot()` in `prototype/sewing-stash.html`. No reset page in the prototype: build it in the same sign-in style (navy flowers quilt, big fields and buttons, errors under each field).
+- Check `better-auth@1.7.29` option names in `node_modules/` or Context7: `requireEmailVerification`, `emailVerification.*`, `sendResetPassword`, the client's request-reset method, background tasks / `waitUntil`.
+- Record in the History entry: whether a completed password reset marks the email verified, and what happens when a Google-only account (no password) asks for a reset (must be safe either way).
+- `onboarding@resend.dev` only delivers to the Resend account owner's own address; a verified domain comes in spec 22.
+- `db/seed.ts` doesn't exist yet: the demo user's `emailVerified: true` is done in spec 09.
+- Existing unconfirmed accounts in the `development` database will be refused sign-in once verification is on.
+- Auth audit decisions (2026-11-30): keep `autoSignInAfterVerification: true` (Low finding accepted: an unrequested confirm email could sign her into an account someone else pre-registered); the per-address / overall email cap (Medium) is added to spec 22 as "Email cap", before the verified domain goes live.
+- Testing: sign-up → `/check-email` → link → `/stash`; resend rate limited; expired/reused/bogus links; confirmed password account + Google links, unconfirmed doesn't; real reset round trip under `vercel dev` (old password fails, other devices signed out); unknown email same reply and timing; 375px light/dark, keyboard only.
 
 ## History
 

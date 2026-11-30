@@ -21,6 +21,7 @@ describe('parseEnv', () => {
     const env = parseEnv({ DATABASE_URL: DB, ...AUTH, GOOGLE_CLIENT_ID: '', RESEND_API_KEY: '  ' })
     expect(env.GOOGLE_CLIENT_ID).toBeUndefined()
     expect(env.RESEND_API_KEY).toBeUndefined()
+    expect(env.EMAIL_FROM).toBe('Quilt My Stash <onboarding@resend.dev>')
   })
 
   it('splits and lowercases ALLOWED_EMAILS', () => {
