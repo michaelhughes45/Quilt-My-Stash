@@ -1,8 +1,7 @@
 // Quantities are plain numbers. Mom types and reads them as fractions ("1 ½", "¾"),
 // so every qty field is parsed and shown through these helpers, never parseFloat / toFixed.
 
-export type FabricKind = 'precut' | 'yardage'
-export type QtyUnit = 'yards' | 'precuts' | 'each'
+import type { FabricKind, QtyUnit } from '../types/fabrics.js'
 
 /** Largest amount a qty field accepts (matches the Zod schemas). */
 export const MAX_QTY = 9999

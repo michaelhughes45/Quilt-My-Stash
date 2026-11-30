@@ -1,18 +1,45 @@
-# Current Feature
+# Current Feature: Fabrics Backend
 
-<!-- Feature name and short description -->
+Fabrics and categories in the database, the `/api/fabrics` and `/api/categories` functions, and a demo user with the prototype's sample stash. No UI (that's spec 10).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Migration `db/migrations/003-fabrics.sql`: `categories` (with `categories_user_name` unique index on `(user_id, lower(name))`), `fabrics` (with `fabrics_user`), `fabric_categories` (with `fabric_categories_category`), exactly as in `project-overview.md` Data Model. No `fabric_summary` view yet (spec 13)
+- `src/types/fabrics.ts`: `Fabric` (camelCase, `qty` number, `categories: { id, name }[]`, `spokenFor`, `projectNames`, `available`, `overCommitted`) and `Category`; move `FabricKind` / `QtyUnit` here from `fractions.ts`
+- `src/lib/validations/fabrics.ts`: `fabricSchema`
+  - `kind` enum; precut requires `precutType` (1–60) and a whole-number `qty`; yardage requires `name` (1–120) and allows fractions
+  - `fabricType`, `collection`, `maker` ≤ 80; `notes` ≤ 2000; empty strings → null
+  - `qty` 0–9999, strings parsed with `parseQty`
+  - `dateAdded` `YYYY-MM-DD`, defaults to the request's `today`
+  - `categoryNames: string[]` (≤ 20, each 1–40)
+- `src/lib/dates.ts`: `localToday`, `isDateStr`, `formatDay` (+ tests, clock pinned)
+- `api/fabrics.ts`:
+  - `GET` → all the user's fabrics with categories in one query (`json_agg`), newest first; `GET ?id=` → one or 404
+  - `POST` → create (201); categories by name, missing ones created (case-insensitive) in the same transaction
+  - `PUT ?id=` → update, replacing categories in a transaction
+  - `DELETE ?id=` → delete (allocation handling comes in spec 13)
+  - Until spec 13: `spokenFor = 0`, `projectNames = []`, `available = qty`, `overCommitted = false`
+- `api/categories.ts`: `GET` (with fabric counts), `POST`, `PUT ?id=` rename (clash → field error), `DELETE ?id=` (fabrics kept)
+- `api/_lib/rows.ts`: `toFabric` (numeric via `toQty()`)
+- Every query `where user_id = ${user.id}`; another user's id or a non-UUID → 404 (`idParam` / `requireId`); `user_id` in the body ignored
+- Account limits from `src/lib/limits.ts`: past 5,000 fabrics or 100 categories (including ones created on the fly) → 400 with a plain message ("You've reached the limit of 5,000 fabrics."), counted in the same transaction as the insert
+- `db/seed.ts` (`npm run db:seed`, `tsx`): refuses unless the `DATABASE_URL` host equals `DEMO_SEED_HOST` and `NODE_ENV` isn't production; creates or reuses the demo user (`src/lib/demoUser.ts`, `demo@quiltmystash.test`) through Better Auth's API with `emailVerified: true`; replaces their categories and fabrics with the prototype's `seed()` data; safe to re-run
+- Handler tests in `api/_tests/` (`fabrics.test.ts`, `categories.test.ts`): 401, 403 cross-origin write, 400 validation (precut with a fraction, yardage without a name), 404 other user's id and non-UUID, categories created on the fly, rename clash, fabric and category limits
+- `npm run db:seed` twice → same data, demo user can sign in; signed-in `GET /api/fabrics` returns the sample stash; `npm test`, `npm run lint`, `npm run build` pass
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype reference:** no screen; the data comes from `seed()` in `prototype/sewing-stash.html` (line ~583): 6 categories (Christmas, Children, Patriotic, Floral, Neutrals, Fall) and 11 fabrics (f1–f11). Swatches are derived on the front end, not stored, so the seed drops `swatch`. Projects in `seed()` are seeded in spec 13.
+- `numeric` arrives as a string: always `toQty()`.
+- Category uniqueness is `lower(name)` per user: "christmas" and "Christmas" are the same. Use the existing row's name when matching on the fly.
+- Mock `api/_lib/db` and `api/_lib/auth` in handler tests; never hit the database from `npm test`.
+- Better Auth is `1.7.29`: check `node_modules` for how to create a user server-side and set `emailVerified` (likely `auth.api.signUpEmail` then an update, since `requireEmailVerification` is on).
+- Run the migration only against the Neon `development` branch (`br-cold-wind-bdxrjop5`); check the list query with `EXPLAIN` there.
+- `.env.example` gets `DEMO_SEED_HOST` if it's not already there.
 
 ## History
 
