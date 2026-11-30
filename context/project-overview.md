@@ -456,7 +456,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 
 ### 🟡 Phase 2 — Stash
 
-- [ ] `09-fabrics-backend-spec`: fabrics, categories, API, seed
+- [x] `09-fabrics-backend-spec`: fabrics, categories, API, seed
 - [ ] `10-stash-page-spec`: cards, desktop table, swatches
 - [ ] `11-fabric-form-spec`: add/edit/delete fabric, `QtyInput`, `CategoryInput`
 - [ ] `12-stash-filters-spec`: `filters.ts`, `FilterBar`, URL state
