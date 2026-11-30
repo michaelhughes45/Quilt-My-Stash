@@ -1,37 +1,18 @@
-# Current Feature: Project Setup
+# Current Feature
 
-Scaffold the React + Vite + TypeScript app with React Router, the prototype's design tokens and fonts, light/dark theme, Vitest, oxlint, Vercel config and git. No database, auth or API beyond `/api/health`. Spec: `context/features/01-project-setup-spec.md`.
+<!-- Feature name and short description -->
 
 ## Status
 
-In Progress
+<!-- Not Started | In Progress | Completed -->
 
 ## Goals
 
-- Vite React + TS scaffolded via a temporary folder and moved in, without overwriting `CLAUDE.md`, `AGENTS.md`, `PLAN.md`, `context/`, `.claude/` or `prototype/`; boilerplate (counter, logos, `App.css`) removed
-- `git init` on `main`; `.gitignore` covers `.env*` (not `.env.example`), `node_modules`, `dist`, `.vercel`, `.playwright-mcp`, `.impeccable`, `.claude/settings.local.json`, `*.tsbuildinfo`
-- React Router with a placeholder page (showing its title) for every route in `project-overview.md`, plus a 404 page
-- `src/styles/tokens.css` ported exactly from the prototype (light on `:root`, dark under `prefers-color-scheme` with `:not([data-theme="light"])` and under `[data-theme="dark"]`, fonts, `--r: 6px`); `src/styles/base.css` for body, headings, buttons, inputs, focus ring
-- Atkinson Hyperlegible (400, 700) and Young Serif (400) from Google Fonts with `preconnect` and `display=swap`; title "Quilt My Stash"
-- `src/lib/theme.ts` (`getThemeChoice` / `setThemeChoice`, `auto` | `light` | `dark`, key `qms-theme`), inline pre-paint script in `index.html`, `ThemeToggle` (moon/sun, `aria-label`) on the placeholder header
-- Linting: Vite's template now ships oxlint (`.oxlintrc.json`), kept instead of ESLint, with `typescript/no-explicit-any: error`
-- Vitest config (Node, includes `src/`, `api/`, `scripts/` tests, `restoreMocks`, `unstubEnvs`), `test` / `test:watch` scripts, a test for theme choice parsing
-- Vercel CLI as a dev dependency; `vercel.json` SPA rewrite (not `/api/*` or files); `api/health.ts` returns `{ ok: true }`
-- `app` configuration in `.claude/launch.json` (`npx vercel dev --listen 3000`) next to `prototype`
-- Server-side `tsconfig` for `api/`, `scripts/`, `db/` (Node types, strict, may include `src/lib`) referenced from `tsconfig.json`, so `tsc -b` and the linter check them
-- `.env.example` with every variable from `project-overview.md` (empty values, comments)
-- `context/coding-standards.md` updated if the scaffold differs from it
-- `npm run lint`, `npm test`, `npm run build` pass; deep link `/projects/abc` and `/api/health` work under `vercel dev`
+<!-- Goals and requirements -->
 
 ## Notes
 
-- **Prototype reference:** `prototype/sewing-stash.html`, the tokens at the top of its `<style>` and `applyTheme` (no page function to match yet; placeholders only). Port tokens and look only, not its markup or hash router.
-- Check Vite, React Router and Vercel docs with Context7 before writing config.
-- `vercel dev` needs `vercel link` once, and the user logs in themself. If it can't run yet, prove `api/health` in spec 03.
-- **Deferred to spec 03 (decided 2026-11-30):** the folder isn't linked to Vercel yet. The `vercel dev` checks (deep link `/projects/abc`, `/api/health` JSON, Vite's `/@vite/client` and `/src/...` not caught by the rewrite, hot reload) run at the start of spec 03, after `npx vercel link`. Under Vite alone, deep links, fonts, both palettes and the theme toggle were checked at 375px.
-- Every `.ts` in `api/` not starting with `_` becomes a Vercel function; handler tests go in `api/_tests/`.
-- Check the SPA rewrite doesn't catch Vite's dev requests (`/@vite/client`, `/src/...`) under `vercel dev`; the page must load and hot-reload there.
-- Manual checks: fonts on placeholder pages, toggle switches palettes, reload keeps the choice, Automatic follows the OS.
+<!-- Any extra notes -->
 
 ## History
 
@@ -44,3 +25,4 @@ In Progress
 - **2026-11-30 — Pre-build consistency check:** read every context file, spec, skill and agent against each other and the prototype (prototype parses and runs with no console errors). Fixed: `fabric_summary` moved from spec 09 to 13 in the Roadmap; auth flow numbering; build command and `X-Frame-Options` in Deploying; `/check-email` in the route list; "short" instead of "over-committed" in `PLAN.md`, coding standards and `ui-reviewer`. API handler tests go in `api/_tests/` (Vercel deploys every other `api/*.ts` as a function). Spec 01: Vitest includes `scripts/`, a server-side tsconfig, `.gitignore` adds `.impeccable` and `settings.local.json`, a check that `vercel dev` serves Vite. Spec 03: `/api/health` proves `api/` can import `src/lib`. Spec 04: check the `[...all]` catch-all works, or add a rewrite. Spec 09: demo user is created with a confirmed email. `/feature complete` skips the push until a remote exists. No app code yet.
 - **2026-11-30 — Mom approved the design critique changes:** the Finished celebration, "short" instead of "over-committed", the "Sort and filter" sheet and the shopping list changes are settled. Marked approved in `PLAN.md` and `prototype/README.md`, and the open question removed from `project-overview.md`. She also approved the "Check your email" page after sign-up.
 - **2026-11-30 — Background and fabric pictures decided:** the background is Mom's two quilt photos on the pages they're on now, with no Background setting (the prototype's Patchwork, Stitching and Plain aren't built; spec 07 trimmed to match). Fabrics keep generated swatches, no fabric photos (removed from Future Enhancements). No open questions are left. Updated `PLAN.md`, `project-overview.md`, spec 07 and `prototype/README.md`; the prototype itself is unchanged.
+- **2026-11-30 — Project setup (spec 01):** Vite 8 + React 19 + TypeScript 7 (strict) app with React Router 8 (`createBrowserRouter`), a placeholder page for every route plus a 404, under a temporary header (replaced in spec 07). `tokens.css` ported value for value from the prototype (plus `color-scheme: light`), `base.css`, Google Fonts, spool favicon. `theme.ts` (Automatic / Light / Dark, key `qms-theme`; the header toggle goes back to Automatic when it would match the phone) with tests, a pre-paint script in `index.html`, `ThemeToggle`. Kept the template's **oxlint** instead of ESLint (`typescript/no-explicit-any: error`). Vitest, `tsconfig.server.json` for `api/`, `scripts/`, `db/`, Vercel CLI, `vercel.json` SPA rewrite, `api/health.ts`, `.env.example`, `app` launch config. Git started on `main`. Not linked to Vercel yet: the `vercel dev` checks moved to the start of spec 03.

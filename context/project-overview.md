@@ -441,7 +441,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 ### 🟢 Phase 1 — Foundations
 
 - [x] Clickable prototype and Mom's feedback
-- [ ] `01-project-setup-spec`: Vite + React + TS, router, tokens and fonts, theme, Vitest, Vercel config, git
+- [x] `01-project-setup-spec`: Vite + React + TS, router, tokens and fonts, theme, Vitest, Vercel config, git
 - [ ] `02-fractions-lib-spec`: `parseQty` / `formatQty` and units
 - [ ] `03-database-setup-spec`: Neon branches, driver, migrations runner, env
 - [ ] `04-auth-email-password-spec`: Better Auth, `requireUser`, sign-in/up, route guard

@@ -6,6 +6,7 @@ Connect to Neon with `@neondatabase/serverless`, add a plain-SQL migration runne
 
 ## Requirements
 
+- **First, carried over from spec 01:** the user runs `npx vercel link` once (personal account, new project `quilt-my-stash`, directory `./`, no settings changes, don't connect Git). Then under `vercel dev` check: deep link `/projects/abc` loads, `/api/health` returns JSON, Vite's `/@vite/client` and `/src/...` aren't caught by the `vercel.json` rewrite, and hot reload works. Linking creates no deployment.
 - Neon project `quilt-my-stash` with branches `production` (default) and `development`. The user creates it or approves it via the Neon MCP; record the project and branch IDs in `CLAUDE.md` (Neon section).
 - `.env` (user pastes the connection strings) with the development `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct), and `DEMO_SEED_HOST` = the development pooled host.
 - `api/_lib/env.ts`: Zod schema for every server variable in `context/project-overview.md`, parsed once; later specs make their variables required when they start using them.

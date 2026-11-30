@@ -278,7 +278,7 @@ Filtering and sorting run in the browser. Her stash is a few hundred rows at mos
 
 ## Implementation order
 Each step is one or more specs in `context/features/`, built in order with `/feature load <spec>` and ticked off in the Roadmap in `context/project-overview.md`. Polish (large tap targets, readable fonts, light/dark mode, the quilt photo backgrounds, matching the prototype) is part of every UI spec rather than a step at the end.
-1. **Setup**: `01-project-setup` (Vite + React + TS, router, tokens, fonts, theme, Vitest, Vercel config), `02-fractions-lib` (`fractions.ts` with unit tests), `03-database-setup` (Neon branches, driver, migrations runner, env).
+1. **Setup**: `01-project-setup` ✅ (Vite + React + TS, router, tokens, fonts, theme, Vitest, Vercel config), `02-fractions-lib` (`fractions.ts` with unit tests), `03-database-setup` (Neon branches, driver, migrations runner, env).
 2. **Sign-in**: `04-auth-email-password` (Better Auth, `requireUser()`, sign-in/up pages, route guard), `05-auth-google-allowlist` (Google, account linking, `ALLOWED_EMAILS`), `06-auth-password-reset` (Resend, email verification, forgot / reset pages).
 3. **Shell and Welcome**: `07-app-shell` (header, nav, menu, Appearance, backgrounds, sheets), `08-landing-page`.
 4. **Stash**: `09-fabrics-backend` (fabrics, categories, API, seed), `10-stash-page` (cards, desktop table, sorting), `11-fabric-form` (categories, date added), `12-stash-filters` (`FilterBar`, `filters.ts`).
