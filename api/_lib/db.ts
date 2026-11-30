@@ -55,3 +55,33 @@ export async function withTransaction<T>(
     client.release(broken)
   }
 }
+
+/** A row from the database before it is mapped (`rows.ts`). */
+export type Row = Record<string, unknown>
+
+/**
+ * Runs one `$1, $2` placeholder query and returns its rows. The same shape works over HTTP
+ * (`query`) and inside a transaction (`transaction`), so a resource's SQL is written once.
+ */
+export type Db = <T = Row>(text: string, params?: unknown[]) => Promise<T[]>
+
+/** One-shot placeholder query over HTTP (values sent as parameters, never spliced in). */
+export const query: Db = async <T = Row>(text: string, params: unknown[] = []) => {
+  httpSql ??= neon(getEnv().DATABASE_URL)
+  return (await httpSql.query(text, params)) as T[]
+}
+
+/** `Db` on a transaction's client. */
+export function clientDb(client: Pick<PoolClient, 'query'>): Db {
+  return async <T = Row>(text: string, params: unknown[] = []) => (await client.query(text, params)).rows as T[]
+}
+
+/** `withTransaction`, handing `fn` a `Db`. */
+export function transaction<T>(fn: (db: Db) => Promise<T>): Promise<T> {
+  return withTransaction((client) => fn(clientDb(client)))
+}
+
+/** Postgres unique_violation (23505), from either driver. */
+export function isUniqueViolation(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && err.code === '23505'
+}

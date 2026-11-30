@@ -332,6 +332,7 @@ api/
     authLinks.ts            # links in emails, built from BETTER_AUTH_URL + token
     http.ts                 # json(), method switch, error → status
     rows.ts                 # snake_case rows → camelCase view types, toQty()
+    fabricQueries.ts        # fabric + category SQL shared by api/fabrics.ts, api/categories.ts and the seed
   _tests/                   # handler tests (fabrics.test.ts, ...); underscore so Vercel never deploys them
   auth/[...all].ts          # Better Auth handler
   fabrics.ts  categories.ts  projects.ts  components.ts  allocations.ts
@@ -339,8 +340,10 @@ api/
 db/
   migrations/NNN-name.sql
   seed.ts                   # demo user + prototype sample data (development only)
+  seedData.ts               # the prototype's sample stash
 scripts/
   migrate.ts                # applies db/migrations in order
+  seedLib.ts                # seedRefusal(): the seed only runs against DEMO_SEED_HOST
 src/
   main.tsx  App.tsx         # router
   pages/                    # Landing, SignIn, SignUp, ForgotPassword, ResetPassword, Stash, FabricForm, Projects, NewProject, ProjectDetail, ShoppingList

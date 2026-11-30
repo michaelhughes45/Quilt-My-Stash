@@ -2,7 +2,7 @@
  * The made-up stash shown on the Welcome page's "A look inside" cards, taken from the prototype's
  * `seed()`. Static: the numbers below were worked out from the prototype's sample projects.
  */
-import type { QtyUnit } from './fractions'
+import type { QtyUnit } from '../types/fabrics'
 import type { Swatch } from './swatches'
 
 export interface SampleFabric {
