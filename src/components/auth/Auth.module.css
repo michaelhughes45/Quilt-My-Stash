@@ -1,0 +1,49 @@
+/* Sign-in and sign-up, following the prototype's .auth card over the navy flowers quilt. */
+.photo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg);
+  background-image: url('/images/quilt-flowers-navy.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.card {
+  max-width: 440px;
+  width: 100%;
+  margin: 10px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 18px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.formError {
+  color: var(--bad);
+  background: var(--bad-soft);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  font-weight: 700;
+}
+
+.forgot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--bad);
+}

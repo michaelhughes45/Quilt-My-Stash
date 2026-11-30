@@ -15,8 +15,8 @@ export const envSchema = z.object({
   DATABASE_URL_UNPOOLED: optional(postgresUrl),
   DEMO_SEED_HOST: optional(z.string()),
 
-  BETTER_AUTH_SECRET: optional(z.string().min(32)),
-  BETTER_AUTH_URL: optional(z.url()),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_URL: z.url(),
   GOOGLE_CLIENT_ID: optional(z.string()),
   GOOGLE_CLIENT_SECRET: optional(z.string()),
   ALLOWED_EMAILS: optional(z.string()).transform((v) =>
