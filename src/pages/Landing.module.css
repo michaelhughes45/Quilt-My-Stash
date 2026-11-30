@@ -1,0 +1,29 @@
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+/* Over the quilt photo, so it sits on a solid panel. */
+.heading {
+  width: fit-content;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px 16px;
+  box-shadow: var(--shadow);
+}
+
+/* Prototype .peek: one column on phones, two from 760px. */
+.peek {
+  display: grid;
+  gap: 18px;
+  align-items: stretch;
+}
+
+@media (min-width: 760px) {
+  .peek {
+    grid-template-columns: 1fr 1fr;
+  }
+}

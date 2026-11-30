@@ -1,0 +1,19 @@
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tip h2 {
+  font-size: 20px;
+}
+
+.share {
+  white-space: nowrap;
+}
+
+.share svg {
+  width: 20px;
+  height: 20px;
+  vertical-align: -3px;
+}

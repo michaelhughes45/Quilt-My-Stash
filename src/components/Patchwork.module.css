@@ -1,0 +1,11 @@
+/* Prototype .patch */
+.patch {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+
+.patch span {
+  display: block;
+  border: 1px solid rgb(255 255 255 / .35);
+}

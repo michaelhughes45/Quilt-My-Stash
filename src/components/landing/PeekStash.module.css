@@ -1,0 +1,54 @@
+/* Prototype .fan / .fan-sw */
+.fan {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 16px 14px 0 6px;
+}
+
+.swatch {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 60px;
+  height: 100px;
+  margin-right: -8px;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgb(40 25 10 / .2);
+  rotate: -3deg;
+}
+
+.swatch:nth-child(even) {
+  rotate: 2deg;
+}
+
+.swatch[aria-pressed="true"] {
+  translate: 0 -12px;
+  rotate: 0deg;
+  z-index: 1;
+  outline: 3px solid var(--thread);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .swatch:hover {
+    translate: 0 -12px;
+    rotate: 0deg;
+    z-index: 1;
+  }
+}
+
+/* After the pressed rule, so the keyboard focus ring shows even on the chosen fabric. */
+.swatch:focus-visible {
+  z-index: 2;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swatch {
+    transition: translate .2s ease, rotate .2s ease;
+  }
+}
