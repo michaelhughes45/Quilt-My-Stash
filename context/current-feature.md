@@ -1,18 +1,39 @@
-# Current Feature
+# Current Feature: Landing Page
 
-<!-- Feature name and short description -->
+The public Welcome page at `/`: the bunting hero, the four "A look inside" cards and the install tip (spec `08-landing-page-spec`).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Signed-in visitors at `/` go to `/stash`; everyone else sees the Welcome page over the navy flower quilt photo
+- **Hero card**: swaying bunting of swatch-pattern flags hanging from a sagging curve (y = 4·sag·t·(1−t), 13 flags); very large Young Serif "Quilt My Stash" with a rust running stitch that sews itself in underneath; the one sentence ("Your fabric, the quilts you're working on, and a list of what to pick up next time you're at the shop."); big **Sign in** / **Create account** buttons side by side even at 375px; three dashed-outline tags ("Precuts & yardage", "Fractions like 1 ¾ yd", "Works on your phone")
+- **"A look inside"**: four cards, one shared layout and the same size (stitched outline, 170px picture area, one-line heading, up to three lines of text), from static sample data:
+  - Every fabric you own: fan of swatches; tapping one lifts it (`aria-pressed`) and shows how much she has and how much is free (`aria-live`)
+  - Plan your quilts: patchwork with a progress bar that fills in, "has fabric for N of M items. Still needs …"
+  - Take the list to the shop: ruled notepad, three tickable items, nothing saved
+  - Photos and notes: a quilt photo with a note
+- Cards fade up as they scroll in (`IntersectionObserver`, not scroll listeners); one column on phones, two at ≥760px
+- Install tip for **both Android and iPhone**, showing the steps for the phone it's opened on (both on a computer): Android "In Chrome, tap ⋮ → Install app"; iPhone "In Safari, tap Share → Add to Home Screen" (the real Install app button comes in spec 21)
+- `prefers-reduced-motion`: bunting, stitch and fade-up all stop
+- `src/lib/swatches.ts` first version (`swatchCss(pattern, c1, c2)`, `patchwork(swatches)`) with Vitest tests; `src/lib/sampleData.ts`
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype screen:** `pageLanding()` in `prototype/sewing-stash.html` (~line 877), with `bunting()`, `peekCard` / `peekStash` / `peekProject` / `peekShopping` / `peekNotes` / `peekReveal` (~lines 828–875), `swatchCss` (~531) and `patchwork` (~551). Port the look and behaviour; don't copy markup or import from `prototype/`.
+- Files: `src/pages/Landing.tsx`; `src/components/landing/Bunting.tsx`, `HeroCard.tsx`, `PeekCard.tsx`, `PeekStash.tsx`, `PeekProject.tsx`, `PeekShopping.tsx`, `PeekNotes.tsx` (+ CSS Modules); `src/lib/swatches.ts` (spec 10 extends it); `src/lib/sampleData.ts`.
+- The prototype always shows both install lines; the spec shows only the current phone's steps (both on a computer). Detect from the user agent (iPhone/iPad incl. iPadOS desktop UA with touch → iPhone; Android → Android; otherwise both).
+- The Photos and notes card in the prototype uses `quilt-triangles.jpg` (already in `public/images/`).
+- This is the one place the app shows off; everything else stays plain. Short, plain copy, no em dashes. Text over the photo sits on solid panels.
+- The page uses `PublicLayout` (spec 07); the quilt photo comes from `photoFor('/')` (navy flowers). The redirect for signed-in visitors reuses the existing `RedirectIfSignedIn` pattern.
+- Use the `modern-web-guidance` skill before writing the CSS/animation.
+- Testing: 375px and 1280px, light and dark (hero buttons side by side, cards equal size, text readable over the photo); reduced motion emulated (nothing moves); signed in → `/` goes to `/stash`; compare with the prototype's `pageLanding`.
+- **Built:** `swatches.ts` takes a `Swatch` object (`{ p, c1, c2?, c3?, c4?, bg? }`, like the prototype) rather than `(pattern, c1, c2)`, and returns a style object with the same four background longhands every time; gingham/plaid transparency uses `color-mix()` instead of appending hex alpha. `PRESET_SWATCHES`, `patchwork()` returns the squares; shared `src/components/Patchwork.tsx` renders them (spec 10 reuses it). `src/lib/installPlatform.ts` (tested) picks the install steps; `InstallTip.tsx` with a new `ShareIcon`. Fade-up in `PeekCard` (`useLayoutEffect` + `IntersectionObserver`, `data-reveal="still|waiting|seen"`, so nothing is ever hidden with reduced motion); the progress bar grows with `scale` rather than `width`; shopping ticks strike through with `:has(input:checked)`.
+- **Differs from the prototype:** the bunting sways and settles within about 4.5 s instead of swaying forever (motion that runs over 5 s next to other content needs a pause button, WCAG 2.2.2). "Kona Solids – Brights" is "Kona Solids, Brights" in the sample.
+- **Checked under `vercel dev`:** 375px light and 1280px dark (buttons side by side at 375, four cards 319px high each, two columns at 1280, no sideways scroll); reduced motion: no animations, cards visible; Android user agent shows only the Android steps; fan tap updates the live text; tick strikes through; animations finished after 6 s; signed-in `/` → `/stash` (test account `landing-test@example.com` on the development branch); no console errors. Not checked: a real iPhone, side by side with the running prototype.
+- **Review fixes:** card headings wrap instead of cutting off with "…" (at 320px "Take the list to the shop" takes two lines); the chosen fabric in the fan keeps the green keyboard focus ring over its rust "picked" outline. Found at 320px: the shared header (spec 07) pushed "Sign in" past the edge below 360px, so `Header.module.css` drops the spool and uses 19px for the name there. At 320px the hero buttons stack full width (side by side from about 340px; the spec asks for 375).
 
 ## History
 

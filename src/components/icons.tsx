@@ -82,3 +82,13 @@ export function SignOutIcon() {
     </Icon>
   )
 }
+
+/** Safari's Share button: a box with an arrow coming up out of it. */
+export function ShareIcon() {
+  return (
+    <Icon>
+      <path d="M12 3v12M8 7l4-4 4 4" />
+      <path d="M8 10H6v11h12V10h-2" />
+    </Icon>
+  )
+}

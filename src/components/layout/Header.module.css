@@ -43,3 +43,14 @@
     gap: 8px;
   }
 }
+
+/* The smallest phones (320px): drop the spool so the name, toggle and "Sign in" still fit on one row. */
+@media (max-width: 359px) {
+  .brand {
+    font-size: 19px;
+  }
+
+  .brand svg {
+    display: none;
+  }
+}
