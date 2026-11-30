@@ -1,15 +1,19 @@
 import { Link, useSearchParams } from 'react-router'
 import { AuthField } from '../components/auth/AuthField'
+import { GoogleButton } from '../components/auth/GoogleButton'
+import { OrDivider } from '../components/auth/OrDivider'
 import styles from '../components/auth/Auth.module.css'
 import { useAuthForm } from '../components/auth/useAuthForm'
 import { signIn } from '../lib/authClient'
-import { authErrorMessage } from '../lib/authErrors'
+import { authErrorMessage, googleErrorMessage } from '../lib/authErrors'
 import { signInSchema } from '../lib/validations/auth'
 
 /** `/signin`. On success the session updates and `RedirectIfSignedIn` sends her to `?next=` or her stash. */
 export default function SignIn() {
   const [params] = useSearchParams()
   const next = params.get('next')
+  // Set by Better Auth when a Google sign-in comes back with a problem.
+  const googleError = params.get('error')
   const { errors, formError, busy, onSubmit } = useAuthForm(signInSchema, async ({ email, password }) => {
     const { error } = await signIn.email({ email, password, rememberMe: true })
     return error ? authErrorMessage(error) : null
@@ -20,6 +24,13 @@ export default function SignIn() {
       <div className={styles.photo} aria-hidden="true" />
       <div className={styles.card}>
         <h1>Welcome back</h1>
+        {googleError && (
+          <p className={styles.formError} role="alert">
+            {googleErrorMessage(googleError)}
+          </p>
+        )}
+        <GoogleButton next={next} />
+        <OrDivider />
         <form className={styles.form} onSubmit={onSubmit} noValidate>
           <AuthField
             id="email"

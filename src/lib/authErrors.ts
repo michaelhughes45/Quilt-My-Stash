@@ -1,5 +1,7 @@
 import { PASSWORD_MIN } from './validations/auth'
 
+const NOT_ALLOWED = 'This app is private. Ask Mom’s helper to add your email.'
+
 export interface AuthError {
   code?: string
   status: number
@@ -23,7 +25,26 @@ export function authErrorMessage(error: AuthError): string {
       return `Please use a password with at least ${PASSWORD_MIN} characters.`
     case 'PASSWORD_TOO_LONG':
       return 'Please use a shorter password.'
+    case 'EMAIL_NOT_ALLOWED':
+      return NOT_ALLOWED
     default:
       return 'Something went wrong. Please check your connection and try again.'
+  }
+}
+
+/**
+ * A plain message for the `?error=` code Better Auth adds when a Google sign-in comes back to
+ * `/signin`. Only the code is read; `error_description` comes from the URL and is never shown.
+ */
+export function googleErrorMessage(code: string): string {
+  switch (code) {
+    case 'account_not_linked':
+      return 'Sign in with your password first. After you confirm your email, Google will work too.'
+    case 'EMAIL_NOT_ALLOWED':
+      return NOT_ALLOWED
+    case 'access_denied':
+      return 'Google sign-in was stopped. You can try again, or use your email and password.'
+    default:
+      return 'Google sign-in didn’t work. Please try again, or use your email and password.'
   }
 }
