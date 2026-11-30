@@ -30,7 +30,6 @@ export default function SignIn() {
 
   return (
     <>
-      <div className={styles.photo} aria-hidden="true" />
       <div className={styles.card}>
         <h1>Welcome back</h1>
         {passwordChanged && (

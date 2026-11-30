@@ -1,15 +1,4 @@
-/* Sign-in and sign-up, following the prototype's .auth card over the navy flowers quilt. */
-.photo {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-color: var(--bg);
-  background-image: url('/images/quilt-flowers-navy.jpg');
-  background-size: cover;
-  background-position: center;
-}
-
+/* Sign-in and sign-up, following the prototype's .auth card over the navy flowers quilt (PageBackground). */
 .card {
   max-width: 440px;
   width: 100%;

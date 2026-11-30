@@ -1,0 +1,40 @@
+.tabs {
+  display: none;
+  gap: 4px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px;
+  color: var(--muted);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.tab:focus-visible {
+  border-radius: var(--r);
+}
+
+.tab svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tab:hover {
+  color: var(--fg);
+}
+
+.tab[aria-current='page'] {
+  color: var(--fg);
+  border-bottom-color: var(--thread);
+}
+
+@media (min-width: 900px) {
+  .tabs {
+    display: flex;
+  }
+}

@@ -5,7 +5,7 @@ import { safeNext, signInPathFor } from '../lib/safeNext'
 /** Calm stand-in while the session is checked, so the page doesn't flash the sign-in form. */
 function SessionLoading({ message }: { message: string }) {
   return (
-    <p className="muted" role="status">
+    <p className="muted card session-loading" role="status">
       {message}
     </p>
   )
@@ -18,7 +18,13 @@ function SessionLoading({ message }: { message: string }) {
 export function RequireAuth() {
   const { data, isPending } = useSession()
   const location = useLocation()
-  if (isPending) return <SessionLoading message="Opening your stash…" />
+  // Above the app shell, so it brings its own page margins.
+  if (isPending)
+    return (
+      <div className="wrap session-loading-page">
+        <SessionLoading message="Opening your stash…" />
+      </div>
+    )
   if (!data) return <Navigate to={signInPathFor(location.pathname + location.search + location.hash)} replace />
   return <Outlet />
 }
