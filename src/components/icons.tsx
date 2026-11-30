@@ -1,0 +1,84 @@
+import type { ReactNode } from 'react'
+
+/** Line icons from the prototype's `I` set (24×24, 2px stroke, decorative). */
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  )
+}
+
+export function SpoolIcon() {
+  return (
+    <Icon>
+      <rect x="5" y="2.5" width="14" height="3" rx="1" />
+      <rect x="5" y="18.5" width="14" height="3" rx="1" />
+      <path d="M7.5 5.5v13M16.5 5.5v13M7.5 8.5l9 2.5M7.5 12.5l9 2.5" />
+    </Icon>
+  )
+}
+
+export function StashIcon() {
+  return (
+    <Icon>
+      <path d="M12 3 2 8l10 5 10-5-10-5Z" />
+      <path d="m2 13 10 5 10-5" />
+      <path d="m2 17.5 10 5 10-5" opacity=".5" />
+    </Icon>
+  )
+}
+
+export function ProjectsIcon() {
+  return (
+    <Icon>
+      <rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
+      <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" />
+      <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
+    </Icon>
+  )
+}
+
+export function ShoppingIcon() {
+  return (
+    <Icon>
+      <path d="M10 6h10M10 12h10M10 18h10" />
+      <path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />
+    </Icon>
+  )
+}
+
+export function MenuIcon() {
+  return (
+    <Icon>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Icon>
+  )
+}
+
+export function CloseIcon() {
+  return (
+    <Icon>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Icon>
+  )
+}
+
+export function SignOutIcon() {
+  return (
+    <Icon>
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+      <path d="M10 17l-5-5 5-5M5 12h11" />
+    </Icon>
+  )
+}

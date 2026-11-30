@@ -1,0 +1,15 @@
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.confirm {
+  flex: 1;
+}

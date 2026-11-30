@@ -26,7 +26,6 @@ export default function SignUp() {
 
   return (
     <>
-      <div className={styles.photo} aria-hidden="true" />
       <div className={styles.card}>
         <h1>Create your account</h1>
         <GoogleButton next={next} />

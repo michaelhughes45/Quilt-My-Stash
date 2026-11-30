@@ -48,7 +48,6 @@ export default function ResetPassword() {
 
   return (
     <>
-      <div className={styles.photo} aria-hidden="true" />
       <div className={styles.card}>
         <BackToSignIn />
         <h1>Choose a new password</h1>

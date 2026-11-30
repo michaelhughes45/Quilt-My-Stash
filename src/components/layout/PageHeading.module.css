@@ -1,0 +1,23 @@
+/* Prototype .page-head, and body.has-photo .page-head for the sewn-on label. */
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sub {
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+:global(body.has-photo) .head {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  outline: 1.5px dashed var(--line);
+  outline-offset: -6px;
+}

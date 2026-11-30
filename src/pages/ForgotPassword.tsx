@@ -23,7 +23,6 @@ export default function ForgotPassword() {
 
   return (
     <>
-      <div className={styles.photo} aria-hidden="true" />
       <div className={styles.card}>
         <BackToSignIn />
         <h1>Forgot your password?</h1>

@@ -1,18 +1,32 @@
-# Current Feature
+# Current Feature: App Shell
 
-<!-- Feature name and short description -->
+The signed-in layout: header, bottom nav / top tabs, Menu (Appearance, Sign out), quilt photo backgrounds, the sewn-on page heading label, and the shared `Sheet`, `ConfirmSheet` and `Toast` components every later screen uses. Spec: `context/features/07-app-shell-spec.md`.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- `AppLayout` wraps every signed-in route: `Header` (app name, `ThemeToggle`, Menu button), `<main>`, `BottomNav` on phones (Stash · Projects · Shopping, icons + words), `TopTabs` at ≥900px with a rust rule under the current tab; `aria-current="page"` on the current item; safe-area padding so nothing hides behind the bottom nav
+- `AppMenu` sheet: Appearance → Automatic / Light / Dark (shares `src/lib/theme.ts` with the toggle) and Sign out. No Background choice
+- `PageBackground`: Mom's quilt photo at full strength (never faded or dimmed) behind every page, picked by `src/lib/pagePhotos.ts` (navy flowers: Welcome, sign-in and other account pages, Projects and project pages; triangles: Stash, fabric form, Shopping). A `has-photo` class puts loose text on solid panels
+- `PageHeading` (title, optional actions like "Add fabric"): the sewn-on label with a dashed stitch line when over a photo
+- `Sheet`: bottom sheet on phones, centred panel ≥900px, focus trapped, Escape and backdrop close, focus returns to the opener
+- `ConfirmSheet`: title, plain message, confirm / cancel, optional destructive style. No `alert` / `confirm` anywhere
+- `Toast`: short "Saved" / failure messages near the top under the header (not above the bottom nav)
+- Placeholder content for Stash, Projects and Shopping inside the shell
+- `public/images/quilt-triangles.jpg` added beside the existing `quilt-flowers-navy.jpg` (only those two photos)
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype reference** (`prototype/sewing-stash.html`): `shell()` and `navItems()` (header, `.tabs`, `.bottom` nav), `themeBtn()` / `themeChoice()` (Appearance segmented control; skip its Background row), the `menu` action in `A` (Menu sheet; this spec builds only Appearance and Sign out; "Download my stash" is added by a later spec), `PAGE_PHOTOS` / `photoFor()`, the `body.has-photo` and `.page-head` CSS (solid panel + `outline: 1.5px dashed` stitch line), `openSheet()` / `closeSheet()` / `confirmSheet()`, and `toast()` (`#toast`, `role="status"`, `aria-live="polite"`).
+- Don't port the prototype's Patchwork (`drawQuilt`), Stitching or Plain backgrounds, the prototype ribbon, or its other two photos.
+- Replaces the temporary `src/components/layout/PlaceholderLayout.tsx` header from spec 01 and the temporary Sign out button on `/stash` from spec 04. Sign out must clear any app state (the TanStack Query cache arrives in spec 10; leave a single place to hook it in).
+- Sign-in pages already use the navy flowers photo (spec 04); move them onto `PageBackground` / `pagePhotos.ts` so there is one source.
+- Use the `modern-web-guidance` skill before building `Sheet` (likely native `<dialog>` with `showModal()`, which traps focus and handles Escape in both Chrome and Safari) and the safe-area padding.
+- Unit-test `pagePhotos.ts` (route → photo). Components aren't unit tested.
+- Check at 375px and 1280px, light and dark, over both photos; keyboard through the menu and sheets; compare with `/prototype run`; `npm test`, `npm run lint`, `npm run build`.
 
 ## History
 
