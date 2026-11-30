@@ -36,8 +36,8 @@ Feature specs are in `context/features/` (numbered, built in order with `/featur
 
 The Neon project is created in spec `03-database-setup-spec`. When using the Neon MCP tools, always target:
 
-- **Project:** `quilt-my-stash` (ID: _to be filled in by spec 03_)
-- **Branch:** `development` (ID: _to be filled in by spec 03_)
+- **Project:** `quilt-my-stash` (ID: `young-dust-02189207`, Postgres 18, AWS US East 2)
+- **Branch:** `development` (ID: `br-cold-wind-bdxrjop5`). `production` is `br-calm-wildflower-bdem60do`: never target it without my say-so
 
 Rules:
 

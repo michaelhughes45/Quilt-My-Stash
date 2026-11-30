@@ -322,7 +322,7 @@ The prototype is the reference (see [Prototype](#-prototype)); decisions are in 
 ```
 index.html                  # theme script before first paint, fonts
 vite.config.ts              # React + vite-plugin-pwa
-vercel.json                 # SPA rewrite (everything except /api → index.html), headers
+vercel.json                 # SPA rewrite (paths without a dot, except /api and Vite dev paths → index.html), headers
 api/
   _lib/
     db.ts                   # Neon sql + Pool

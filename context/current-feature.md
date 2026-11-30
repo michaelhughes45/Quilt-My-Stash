@@ -1,18 +1,47 @@
-# Current Feature
+# Current Feature: Database Setup
 
-<!-- Feature name and short description -->
+Connect to Neon with `@neondatabase/serverless`, add a plain-SQL migration runner, validated server env and the shared API helpers. No app tables yet beyond a smoke test. Spec: `context/features/03-database-setup-spec.md`.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **Carried over from spec 01:** the user runs `npx vercel link` once (personal account, new project `quilt-my-stash`, directory `./`, no settings changes, don't connect Git). Under `vercel dev`: deep link `/projects/abc` loads, `/api/health` returns JSON, `/@vite/client` and `/src/...` aren't caught by the `vercel.json` rewrite, hot reload works
+- Neon project `quilt-my-stash` with branches `production` (default) and `development` (user creates it or approves via the Neon MCP); project and branch IDs recorded in `CLAUDE.md` (Neon section)
+- `.env` (user pastes) with development `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct) and `DEMO_SEED_HOST` (development pooled host)
+- `api/_lib/env.ts`: Zod schema for every server variable in `project-overview.md`, parsed once; later specs make theirs required
+- `api/_lib/db.ts`: `sql` (neon HTTP tagged template), `getPool()` (one `Pool` per instance), `withTransaction(fn)` (`BEGIN` / `COMMIT` / `ROLLBACK`, always releases)
+- `api/_lib/http.ts`: `json(res, status, body)`, `methods({ GET, POST, ... })` (405 otherwise), `parse(schema, input)` → 400 with `fieldErrors`, top-level catch → logged 500 with a friendly message
+  - `methods()` refuses POST/PUT/PATCH/DELETE with 403 unless `Origin` equals the origin of `BETTER_AUTH_URL` and `Content-Type` is `application/json`
+  - `idParam` (`z.string().uuid()`): a malformed `?id=` becomes 404, never a Postgres error
+- `api/_lib/rows.ts`: `toQty()` (numeric strings → number via `roundQty`)
+- `src/lib/limits.ts`: per-account caps from `project-overview.md` (Account limits)
+- `src/types/api.ts`: `ApiResult<T>`
+- `scripts/migrate.ts` (`npm run db:migrate`, `tsx`): creates `schema_migrations`, applies each unrecorded `db/migrations/*.sql` in name order, each in its own transaction, via `DATABASE_URL_UNPOOLED`; prints what it applied
+  - Preview guard: pure `shouldMigrate(env)` (with tests); when `VERCEL` is set and `VERCEL_ENV` isn't `production`, prints "Migrations skipped on a Preview build" and exits 0 without connecting
+- `db/migrations/001-init.sql`: `create extension if not exists pgcrypto;` only
+- `npm run db:test` (`scripts/test-db.ts`): `select now()` and lists tables
+- `api/health.ts` checks the database (`select 1`) and imports `src/lib/limits.ts`, proving under `vercel dev` that functions can import `src/lib/` (fix the import style now if it fails)
 
 ## Notes
 
-<!-- Any extra notes -->
+- No prototype screen: this is backend plumbing only.
+- Check the installed `@neondatabase/serverless` docs (Context7 / `node_modules`) before writing `db.ts`: the HTTP `sql` driver can't hold an interactive transaction, so transactions use the `Pool`.
+- Neon MCP: always pass `project_id` and `branch_id`; never touch `production`.
+- `numeric` comes back as a string; convert with `toQty()` at the boundary.
+- Migrations must be backward-compatible with the live code (add first, remove later).
+- Tests: `api/_lib/http.test.ts` (origin / content-type check, bad ids, `withTransaction` with a mocked pool), `shouldMigrate` test in `scripts/`.
+- **Changes from the spec (decided while building):**
+  - Functions use the web-standard `Request` / `Response` style (as `api/health.ts` in spec 01, and Better Auth's handler), so it's `json(status, body)` with no `res`. `methods()` returns `{ fetch }` for `export default`. Also added `requireId(req)`, `readJson(req)` and `HttpError`.
+  - `idParam` is Zod 4's `z.uuid()` (same check as the deprecated `z.string().uuid()`).
+  - `getPool()` calls `attachDatabasePool` from `@vercel/functions` (Neon's Vercel guide: closes idle connections before the instance is suspended).
+  - `vercel.json` rewrite narrowed to `/((?!api/|@|src/|node_modules/)[^.]*)`: the old one served `index.html` for `/@vite/client` and `/src/*` under `vercel dev`.
+  - `scripts/loadEnv.ts` loads `.env` for the scripts only when it exists; variables already set win.
+  - `migrate.ts` takes a Postgres advisory lock so two builds can't migrate at once.
+  - The Vercel project was linked to the GitHub repo (`michaelhughes45/Quilt-My-Stash`), so pushes deploy. Windows needed Developer Mode for `vercel dev` (symlinks).
+- Testing: `npm run db:migrate` twice (applies `001-init`, then nothing); `VERCEL=1 VERCEL_ENV=preview` skips without connecting; `npm run db:test` and `/api/health` under `vercel dev` report the database reachable; `npm test` and `npm run build` pass.
 
 ## History
 
