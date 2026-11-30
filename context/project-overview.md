@@ -445,7 +445,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 - [x] `02-fractions-lib-spec`: `parseQty` / `formatQty` and units
 - [x] `03-database-setup-spec`: Neon branches, driver, migrations runner, env
 - [x] `04-auth-email-password-spec`: Better Auth, `requireUser`, sign-in/up, route guard
-- [ ] `05-auth-google-allowlist-spec`: Google sign-in, account linking, `ALLOWED_EMAILS`
+- [x] `05-auth-google-allowlist-spec`: Google sign-in, account linking, `ALLOWED_EMAILS`
 - [ ] `06-auth-password-reset-spec`: Resend, email verification (`/check-email`), forgot / reset password pages
 - [ ] `07-app-shell-spec`: header, nav, menu, appearance, backgrounds, sheets
 - [ ] `08-landing-page-spec`: Welcome hero, "A look inside", install tip
