@@ -1,0 +1,130 @@
+/* Prototype table.stash: eight columns so it fits a laptop (kind under the name, maker under the collection). */
+.wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.table th {
+  text-align: start;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--fg);
+  background: var(--surface-2);
+  padding: 12px 10px;
+  white-space: nowrap;
+}
+
+/* The button supplies the padding of a sortable header and fills the cell. */
+.table th:has(> button) {
+  padding: 0;
+}
+
+.table th button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.table th button:hover {
+  color: var(--accent);
+}
+
+.table th button:focus-visible {
+  outline-offset: -3px;
+}
+
+.arrow {
+  display: none;
+  flex: none;
+}
+
+.arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.table th[aria-sort] button {
+  color: var(--accent);
+}
+
+.table th[aria-sort] .arrow {
+  display: inline-flex;
+}
+
+.table th[aria-sort='descending'] .arrow {
+  rotate: 180deg;
+}
+
+.table th.n button {
+  justify-content: flex-end;
+}
+
+.table th.n {
+  text-align: end;
+}
+
+.table td {
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  cursor: pointer;
+}
+
+.table tbody tr:hover td {
+  background: var(--accent-soft);
+}
+
+.table td small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.name {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.table td.n {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table td.short {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.table td.none {
+  color: var(--muted);
+}
+
+.table :global(.chip) {
+  font-size: 14px;
+}

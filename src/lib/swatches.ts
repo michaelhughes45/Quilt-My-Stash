@@ -110,3 +110,49 @@ export function patchwork(swatches: readonly Swatch[], cols = 6, rows = 4, backg
     }
   return cells
 }
+
+/** Colour sets a generated swatch draws from: quilting-cotton colours with a contrasting ground. */
+const SWATCH_COLOURS: readonly Required<Pick<Swatch, 'c1' | 'c2' | 'c3' | 'c4' | 'bg'>>[] = [
+  { c1: '#2B3A55', c2: '#F4C542', c3: '#5B7DB1', c4: '#E9E4D4', bg: '#E9EEF6' },
+  { c1: '#7A2E2E', c2: '#E7C873', c3: '#C2694F', c4: '#F3E2D4', bg: '#FBF1E6' },
+  { c1: '#2E6F73', c2: '#E9E4D4', c3: '#7DB46C', c4: '#1F4A4D', bg: '#E3F0EE' },
+  { c1: '#E86A92', c2: '#7DB46C', c3: '#F6C1D1', c4: '#8E3B5A', bg: '#FBEFF3' },
+  { c1: '#D9A441', c2: '#5A4632', c3: '#F2D58E', c4: '#8A6420', bg: '#FAF2DE' },
+  { c1: '#3A6EA5', c2: '#FFFFFF', c3: '#A9C4E2', c4: '#1E3F66', bg: '#EAF1F9' },
+  { c1: '#5E7D4A', c2: '#EFE3C8', c3: '#A3B97F', c4: '#34472A', bg: '#EEF2E4' },
+  { c1: '#8A5A9E', c2: '#F2D3E8', c3: '#C3A2D1', c4: '#4F2F5E', bg: '#F4ECF7' },
+  { c1: '#C8553D', c2: '#F4E3B5', c3: '#E9967A', c4: '#6E2A1C', bg: '#FBEDE6' },
+  { c1: '#4A4E69', c2: '#C9ADA7', c3: '#9A8C98', c4: '#22223B', bg: '#F2E9E4' },
+  { c1: '#1B998B', c2: '#FFFD82', c3: '#7FD1C4', c4: '#0E5E55', bg: '#E5F6F3' },
+  { c1: '#B5838D', c2: '#FFCDB2', c3: '#E5989B', c4: '#6D6875', bg: '#FDF0EA' },
+]
+
+const SWATCH_PATTERNS: readonly SwatchPattern[] = [
+  'solid',
+  'dots',
+  'stripes',
+  'gingham',
+  'plaid',
+  'floral',
+  'blocks',
+  'quilted',
+  'stars',
+]
+
+/** 32-bit FNV-1a: a small, fast, steady hash so the same id always gives the same swatch. */
+function hash(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** A fabric's swatch, worked out from its id: the same fabric always gets the same pattern and colours. */
+export function swatchForId(id: string): Swatch {
+  const h = hash(id)
+  const colours = SWATCH_COLOURS[h % SWATCH_COLOURS.length]
+  const p = SWATCH_PATTERNS[Math.floor(h / SWATCH_COLOURS.length) % SWATCH_PATTERNS.length]
+  return { p, ...colours }
+}

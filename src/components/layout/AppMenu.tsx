@@ -26,10 +26,8 @@ export function AppMenu() {
   async function onSignOut() {
     setSigningOut(true)
     setError('')
-    if (await signOutAndForget()) {
-      navigate('/signin', { replace: true })
-      return
-    }
+    // flushSync: the signed-in page is gone from the screen before the cache is emptied.
+    if (await signOutAndForget(() => navigate('/signin', { replace: true, flushSync: true }))) return
     setSigningOut(false)
     setError("That didn't work. Check your signal and try again.")
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_PATCH_SWATCH, FALLBACK_SWATCH, PRESET_SWATCHES, patchwork, swatchCss, type Swatch } from './swatches'
+import { EMPTY_PATCH_SWATCH, FALLBACK_SWATCH, PRESET_SWATCHES, patchwork, swatchCss, swatchForId, type Swatch } from './swatches'
 
 const KEYS = ['backgroundColor', 'backgroundImage', 'backgroundPosition', 'backgroundSize']
 
@@ -77,5 +77,25 @@ describe('patchwork', () => {
 
   it('still checkers in the background when it is the only fabric given', () => {
     expect(colors(patchwork([], 2, 1, bg))).toEqual(['#e6e9ef', '#eee'])
+  })
+})
+
+describe('swatchForId', () => {
+  it('gives the same swatch for the same id every time', () => {
+    const id = '3f1c2a8e-0b7d-4c55-9e21-6a4b8d2f1e90'
+    expect(swatchForId(id)).toEqual(swatchForId(id))
+  })
+
+  it('spreads ids across patterns and colours', () => {
+    const ids = Array.from({ length: 200 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`)
+    const swatches = ids.map(swatchForId)
+    expect(new Set(swatches.map((s) => s.p)).size).toBe(9)
+    expect(new Set(swatches.map((s) => s.c1)).size).toBe(12)
+  })
+
+  it('always returns a full swatch that swatchCss can draw', () => {
+    const s = swatchForId('')
+    expect(s.c1).toMatch(/^#/)
+    expect(swatchCss(s).backgroundColor).toMatch(/^#/)
   })
 })

@@ -1,0 +1,75 @@
+import type { ApiResult, FieldErrors } from '../types/api'
+import { queryClient } from './queryClient'
+import { signInPathFor } from './safeNext'
+import { isSigningOut } from './signOut'
+
+export const OFFLINE_MESSAGE = "Couldn't reach Quilt My Stash. Check your signal and try again."
+const UNEXPECTED_MESSAGE = 'Something went wrong. Please try again.'
+
+/** A failed API call, with the plain message from the server (or ours) and any field errors. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly fieldErrors?: FieldErrors
+
+  /** `status` is 0 when the request never got an answer (no signal). */
+  constructor(status: number, message: string, fieldErrors?: FieldErrors) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.fieldErrors = fieldErrors
+  }
+}
+
+/** Turn a response into its `data`, or throw an `ApiError` with the server's `{ error, fieldErrors }`. */
+export async function readResponse<T>(res: Response): Promise<T> {
+  let body: unknown
+  try {
+    body = await res.json()
+  } catch {
+    body = undefined
+  }
+  const result = body as Partial<ApiResult<T>> | undefined
+  if (res.ok && result && 'data' in result) return result.data as T
+  const error = result && 'error' in result && typeof result.error === 'string' ? result.error : UNEXPECTED_MESSAGE
+  const fieldErrors = result && 'fieldErrors' in result ? result.fieldErrors : undefined
+  throw new ApiError(res.ok ? 500 : res.status, error, fieldErrors)
+}
+
+/**
+ * The session is gone (signed out on another device, or expired): forget this person's data so the
+ * next person never sees it, and go to sign in. A full page load also resets the saved session.
+ */
+function signedOut() {
+  // Signing out on purpose already clears the cache and moves to sign in, once the page has gone.
+  if (isSigningOut()) return
+  queryClient.clear()
+  if (typeof window === 'undefined') return
+  const { pathname, search, hash } = window.location
+  // Already on the way in: don't reload the form she may be typing in.
+  if (pathname === '/signin' || pathname === '/signup') return
+  window.location.assign(signInPathFor(pathname + search + hash))
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } }
+  if (body !== undefined) {
+    init.headers = { ...init.headers, 'Content-Type': 'application/json' }
+    init.body = JSON.stringify(body)
+  }
+  let res: Response
+  try {
+    res = await fetch(path, init)
+  } catch {
+    throw new ApiError(0, OFFLINE_MESSAGE)
+  }
+  if (res.status === 401) signedOut()
+  return readResponse<T>(res)
+}
+
+/** The only way the front end calls `/api`. Sends the session cookie; returns `data` or throws `ApiError`. */
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
+  delete: <T>(path: string) => request<T>('DELETE', path),
+}

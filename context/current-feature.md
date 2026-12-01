@@ -1,18 +1,34 @@
-# Current Feature
+# Current Feature: Stash Page
 
-<!-- Feature name and short description -->
+`/stash`: every fabric as cards on phones and a sortable table at ≥900px, with generated swatches. Search and filters come in spec 12; sorting by column header is included here.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **TanStack Query** set up (check the installed version's docs first): `src/lib/queryClient.ts` (`retry: 1`, `staleTime` ~30 s, `refetchOnWindowFocus` on), `QueryClientProvider` around the router in `App.tsx`, key factory in `src/lib/queryKeys.ts` (`fabrics()`, `projects()`, `project(id)`, `categories()`).
+- `src/lib/api.ts`: typed fetch wrapper, `ApiError`; a 401 clears the query cache and goes to `/signin`. Sign out (`signOutAndForget()` in `src/lib/signOut.ts`, used by `AppMenu`) also calls `queryClient.clear()`.
+- `useFabrics()` (`src/hooks/useFabrics.ts`) = `useQuery` over `GET /api/fabrics`. Calm loading state, plain error with "Try again" (`refetch`), old list kept while re-fetching.
+- `PageHeading` "My stash" with an **Add fabric** button (→ `/stash/new`), no floating button.
+- **Card** (phones, `StashCard`): swatch, kind / precut type or name, "collection · maker", category chips, **Have**, **Spoken for**, **Free** with units (`formatQtyUnit`; "None" when nothing is free; "12 fat quarters"), project chips with a small projects icon. Short rows show "Short by ½ yd" in red text. Short accessible name ("Navy flannel, Yardage · Flannel. Have 3 yd, 2 ½ yd free."). Tap → `/stash/:id`.
+- **Table** (≥900px, `StashTable`, a real `<table>`): 8 columns that fit at 930px: swatch, Fabric (kind under), Collection · maker (maker under), Categories, Have, Spoken for, Free, Projects; chips wrap. Header buttons sort asc / desc with `aria-sort`. Kind (precuts grouped by precut type, then yardage by fabric type) and date added are sort options, not columns. Sort in the URL (`?sort=kind&dir=asc`).
+- `SortSelect` for the sort options (phones get it in the Filters sheet in spec 12; search + Filters share one row then).
+- Deterministic swatch per fabric from a hash of its id (`src/lib/swatches.ts`), `Swatch` component.
+- Empty state: "Your stash is empty. Add your first fabric." with the Add fabric button.
+- Triangles quilt photo background (already mapped by `photoFor`).
+- `src/lib/sortFabrics.ts` + tests: every sort key, both directions, Kind grouping, stable ties (moves into `filters.ts` in spec 12).
+- `npm test`, `npm run lint`, `npm run build` pass.
 
 ## Notes
 
-<!-- Any extra notes -->
+- Matches the prototype's **`pageStash`** in `prototype/sewing-stash.html` (cards, 8-column desktop table, swatch hashing via `swatchCss`).
+- Files: `src/pages/Stash.tsx`; `src/components/stash/StashCard.tsx`, `StashTable.tsx`, `SortSelect.tsx`, `Swatch.tsx` (+ CSS Modules); `src/hooks/useFabrics.ts`; `src/lib/api.ts`, `queryClient.ts`, `queryKeys.ts`, `sortFabrics.ts`; `src/App.tsx`, `AppMenu.tsx` / `signOut.ts`; `package.json` (`@tanstack/react-query`).
+- Already in place: `Swatch` object, `swatchCss()`, `PRESET_SWATCHES`, `Patchwork` (spec 08); `Fabric` / `Category` types in `src/types/fabrics.ts`; `formatQtyUnit`, `qtyEquals` in `fractions.ts`; `formatDay` in `dates.ts`; `PageHeading`, `Sheet`, icons. Spoken for is 0 from the API until spec 13, so "short" and project chips only show with real data later (test with hand-made data).
+- Whole stash is a few hundred rows: no pagination, no per-row requests.
+- Use the `modern-web-guidance` skill before writing the table / card HTML and CSS.
+- Browser checks: demo user (`npm run db:seed`), cards at 375px, table at 1280px (and fits at 930px), light and dark; sort by header and dropdown, URL updates, back button restores it; switching tabs and back shows the list at once; sign out, sign in as a second user, and the first user's fabric never flashes. Compare with the prototype's Stash page.
 
 ## History
 
