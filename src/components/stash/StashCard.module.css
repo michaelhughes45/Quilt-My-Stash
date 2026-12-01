@@ -1,0 +1,84 @@
+/* Prototype .fcard: swatch beside the words, the three amounts in a row underneath. */
+.link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--r);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px 14px;
+  height: 100%;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.link:hover .card {
+  border-color: var(--accent);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.kicker {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.title {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.nums {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.nums dt {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.nums dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Short by" says it in words too, so red is never the only signal. */
+.short dt,
+.short dd {
+  color: var(--bad);
+}
+
+.short dt {
+  font-weight: 700;
+}
+
+.none dd {
+  color: var(--muted);
+  font-weight: 400;
+}

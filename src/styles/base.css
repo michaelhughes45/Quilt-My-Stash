@@ -86,3 +86,19 @@ body.has-photo .main > :is(p, h2) {
 }
 .session-loading { width: fit-content; }
 .session-loading-page { padding-block: 22px; }
+
+/* Chips (prototype .chip): categories, and projects with a small icon so they differ by more than colour. */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px; border-radius: 4px;
+  background: var(--surface-2); font-size: 15px; line-height: 1.5;
+}
+.chip.proj { background: var(--accent-soft); color: var(--accent); }
+.chip.proj svg { width: 14px; height: 14px; flex: none; }
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}

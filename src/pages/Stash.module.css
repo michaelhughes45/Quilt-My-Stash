@@ -1,0 +1,51 @@
+/* On phones the sort moves into the Filters sheet (spec 12), so the first card shows without scrolling. */
+.toolbar {
+  display: none;
+  justify-content: flex-end;
+}
+
+@media (min-width: 620px) {
+  .toolbar {
+    display: flex;
+  }
+}
+
+/* Cards on phones and tablets, the table from 900px (prototype .fcards / .stash-table-wrap). */
+.cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 620px) {
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.table {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .cards {
+    display: none;
+  }
+
+  .table {
+    display: block;
+  }
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.problem h2 {
+  font-size: 20px;
+}
