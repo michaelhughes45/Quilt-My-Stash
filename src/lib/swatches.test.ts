@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_PATCH_SWATCH, FALLBACK_SWATCH, PRESET_SWATCHES, patchwork, swatchCss, swatchForId, type Swatch } from './swatches'
+import { EMPTY_PATCH_SWATCH, FALLBACK_SWATCH, PRESET_SWATCHES, patchwork, projectSwatches, swatchCss, swatchForId, type Swatch } from './swatches'
 
 const KEYS = ['backgroundColor', 'backgroundImage', 'backgroundPosition', 'backgroundSize']
 
@@ -97,5 +97,37 @@ describe('swatchForId', () => {
     const s = swatchForId('')
     expect(s.c1).toMatch(/^#/)
     expect(swatchCss(s).backgroundColor).toMatch(/^#/)
+  })
+})
+
+describe('projectSwatches', () => {
+  const alloc = (id: string, fabricId: string | null, fabricSnapshot: string | null = null) => ({ id, fabricId, fabricSnapshot })
+
+  it('gives each fabric once, in item order', () => {
+    const { swatches, background } = projectSwatches([
+      { component: 'precut_yardage', allocations: [alloc('a1', 'f1'), alloc('a2', 'f2')] },
+      { component: 'binding', allocations: [alloc('a3', 'f1')] },
+    ])
+    expect(swatches).toEqual([swatchForId('f1'), swatchForId('f2')])
+    expect(background).toBeNull()
+  })
+
+  it('makes the first background fabric the background and leaves out batting', () => {
+    const { swatches, background } = projectSwatches([
+      { component: 'background', allocations: [alloc('a1', 'bg1'), alloc('a2', 'bg2')] },
+      { component: 'batting', allocations: [alloc('a3', 'bat')] },
+      { component: 'backing', allocations: [alloc('a4', 'f9')] },
+    ])
+    expect(background).toEqual(swatchForId('bg1'))
+    expect(swatches).toEqual([swatchForId('bg2'), swatchForId('f9')])
+  })
+
+  it('keeps a steady swatch for a deleted fabric from its saved name', () => {
+    const { swatches } = projectSwatches([{ component: 'backing', allocations: [alloc('a1', null, 'Charm Pack · Laguna')] }])
+    expect(swatches).toEqual([swatchForId('Charm Pack · Laguna')])
+  })
+
+  it('is empty for a project with no fabric yet', () => {
+    expect(projectSwatches([{ component: 'backing', allocations: [] }])).toEqual({ swatches: [], background: null })
   })
 })

@@ -156,3 +156,36 @@ export function swatchForId(id: string): Swatch {
   const p = SWATCH_PATTERNS[Math.floor(h / SWATCH_COLOURS.length) % SWATCH_PATTERNS.length]
   return { p, ...colours }
 }
+
+/** The parts of a project's items the patchwork needs. */
+export interface PatchworkItem {
+  component: string
+  allocations: readonly { id: string; fabricId: string | null; fabricSnapshot: string | null }[]
+}
+
+/**
+ * The swatches for a project's patchwork (prototype `projSwatches`): each fabric set aside, once,
+ * in item order. The first background fabric becomes the checkered background; batting is left
+ * out (nobody sees it). A deleted fabric keeps a steady swatch from its saved name.
+ */
+export function projectSwatches(items: readonly PatchworkItem[]): { swatches: Swatch[]; background: Swatch | null } {
+  const swatches: Swatch[] = []
+  const seen = new Set<string>()
+  let background: Swatch | null = null
+  for (const item of items) {
+    if (item.component === 'batting') continue
+    for (const a of item.allocations) {
+      const key = a.fabricId ?? a.fabricSnapshot ?? a.id
+      const swatch = swatchForId(key)
+      if (item.component === 'background' && !background) {
+        background = swatch
+        seen.add(key)
+        continue
+      }
+      if (seen.has(key)) continue
+      seen.add(key)
+      swatches.push(swatch)
+    }
+  }
+  return { swatches, background }
+}

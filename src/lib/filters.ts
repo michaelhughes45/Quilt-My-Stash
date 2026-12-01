@@ -1,10 +1,12 @@
-// Sorting, search and filters for the stash (PLAN.md "Search, filter & sort"). Everything runs in
+// Sorting, search and filters for the stash and the projects (PLAN.md "Search, filter & sort"). Everything runs in
 // the browser on the list the API sent, and lives in the URL so Back and saved shortcuts work.
 
 import type { Fabric, FabricKind } from '../types/fabrics'
+import type { Project, ProjectStatus } from '../types/projects'
 import { formatDay, isDateStr } from './dates'
 import { fabricKicker, fabricTitle } from './fabricText'
 import { formatQty, isPositive, parseQty, QTY_EPSILON } from './fractions'
+import { isProjectType, PROJECT_TYPES, type ProjectType } from './projectTypes'
 
 /** Sort options for the stash, in menu order, with the words she sees (prototype `STASH_SORTS`). */
 export const FABRIC_SORTS = {
@@ -20,10 +22,12 @@ export const FABRIC_SORTS = {
 
 export type FabricSortKey = keyof typeof FABRIC_SORTS
 export type SortDir = 'asc' | 'desc'
-export interface FabricSort {
-  sort: FabricSortKey
+/** A sort key and its direction, for the stash or the projects. */
+export interface SortChoice<K extends string> {
+  sort: K
   dir: SortDir
 }
+export type FabricSort = SortChoice<FabricSortKey>
 
 export const DEFAULT_FABRIC_SORT: FabricSort = { sort: 'added', dir: 'desc' }
 
@@ -335,4 +339,263 @@ export function distinctValues<T>(items: readonly T[], pick: (item: T) => string
     if (v && !seen.has(lower(v))) seen.set(lower(v), v)
   }
   return [...seen.values()].sort(collator.compare)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Projects (PLAN.md "Search, filter & sort" → Projects)
+
+/** Sort options for the projects, in menu order (prototype `PROJ_SORTS`). */
+export const PROJECT_SORTS = {
+  updated: 'Last updated',
+  name: 'Name',
+  started: 'Date started',
+  finished: 'Date finished',
+  type: 'Type',
+} as const
+
+export type ProjectSortKey = keyof typeof PROJECT_SORTS
+export type ProjectSort = SortChoice<ProjectSortKey>
+
+export const DEFAULT_PROJECT_SORT: ProjectSort = { sort: 'updated', dir: 'desc' }
+
+const PROJECT_WORD_SORTS: ReadonlySet<ProjectSortKey> = new Set(['name', 'type'])
+
+/** Dates newest first, words A to Z. */
+export function firstProjectDir(sort: ProjectSortKey): SortDir {
+  return PROJECT_WORD_SORTS.has(sort) ? 'asc' : 'desc'
+}
+
+export function isProjectSortKey(value: unknown): value is ProjectSortKey {
+  return typeof value === 'string' && Object.hasOwn(PROJECT_SORTS, value)
+}
+
+export function readProjectSort(params: URLSearchParams): ProjectSort {
+  const sort = params.get('sort')
+  if (!isProjectSortKey(sort)) return DEFAULT_PROJECT_SORT
+  const dir = params.get('dir')
+  return { sort, dir: dir === 'asc' || dir === 'desc' ? dir : firstProjectDir(sort) }
+}
+
+/** Write the sort into a copy of the params, keeping the view, search and filters. The default writes nothing. */
+export function writeProjectSort(params: URLSearchParams, { sort, dir }: ProjectSort): URLSearchParams {
+  const next = new URLSearchParams(params)
+  if (sort === DEFAULT_PROJECT_SORT.sort && dir === DEFAULT_PROJECT_SORT.dir) {
+    next.delete('sort')
+    next.delete('dir')
+  } else {
+    next.set('sort', sort)
+    next.set('dir', dir)
+  }
+  return next
+}
+
+function projectValues(p: Project, sort: ProjectSortKey): Value[] {
+  switch (sort) {
+    case 'updated':
+      return [p.updatedAt]
+    case 'name':
+      return [p.name]
+    case 'started':
+      return [p.dateStarted]
+    case 'finished':
+      return [p.dateFinished]
+    case 'type':
+      return [PROJECT_TYPES[p.type].label, p.name]
+  }
+}
+
+/**
+ * The projects in the chosen order, as a new array. A project without that date goes last either
+ * way; ties keep the order they came in.
+ */
+export function sortProjects(projects: readonly Project[], { sort, dir }: ProjectSort): Project[] {
+  const factor = dir === 'asc' ? 1 : -1
+  return projects
+    .map((p) => ({ p, v: projectValues(p, sort) }))
+    .sort((x, y) => compareValues(x.v, y.v, factor))
+    .map((k) => k.p)
+}
+
+export type ProjectView = 'ongoing' | 'finished'
+/** The statuses she can pick between in the Ongoing view. */
+export type OngoingStatus = Exclude<ProjectStatus, 'finished'>
+
+export interface ProjectFilters {
+  /** Ongoing (planned + in progress) or Finished. */
+  view: ProjectView
+  q: string
+  /** Ongoing view only. */
+  status: OngoingStatus | null
+  /** Ongoing view only: an item still needs fabric. */
+  needsFabric: boolean
+  type: ProjectType | null
+  /** Date started from / to, `YYYY-MM-DD`, both days included. */
+  startedFrom: string | null
+  startedTo: string | null
+  /** Finished view only. */
+  finishedFrom: string | null
+  finishedTo: string | null
+}
+
+export const NO_PROJECT_FILTERS: ProjectFilters = {
+  view: 'ongoing',
+  q: '',
+  status: null,
+  needsFabric: false,
+  type: null,
+  startedFrom: null,
+  startedTo: null,
+  finishedFrom: null,
+  finishedTo: null,
+}
+
+/** The URL names the project view and filters use. `sort` and `dir` belong to `writeProjectSort`. */
+const PROJECT_FILTER_PARAMS = ['view', 'q', 'status', 'need', 'type', 'sfrom', 'sto', 'ffrom', 'fto'] as const
+
+function dateParam(params: URLSearchParams, name: string): string | null {
+  const v = params.get(name)
+  return isDateStr(v) ? v : null
+}
+
+/** Read the view and filters from the URL. Anything it can't use is left out, never an error. */
+export function projectFiltersFromParams(params: URLSearchParams): ProjectFilters {
+  const type = params.get('type')
+  return {
+    view: params.get('view') === 'finished' ? 'finished' : 'ongoing',
+    q: (params.get('q') ?? '').slice(0, MAX_SEARCH),
+    status: oneOf(params.get('status'), ['planned', 'in_progress'] as const),
+    needsFabric: params.get('need') === 'yes',
+    type: isProjectType(type) ? type : null,
+    startedFrom: dateParam(params, 'sfrom'),
+    startedTo: dateParam(params, 'sto'),
+    finishedFrom: dateParam(params, 'ffrom'),
+    finishedTo: dateParam(params, 'fto'),
+  }
+}
+
+/** Write the view and filters into a copy of `base`, keeping the sort. Ongoing with no filters writes nothing. */
+export function projectFiltersToParams(filters: ProjectFilters, base: URLSearchParams = new URLSearchParams()): URLSearchParams {
+  const next = new URLSearchParams(base)
+  for (const name of PROJECT_FILTER_PARAMS) next.delete(name)
+  const set = (name: string, value: string | null) => {
+    if (value) next.set(name, value)
+  }
+  set('view', filters.view === 'finished' ? 'finished' : null)
+  set('q', filters.q.trim() ? filters.q : null)
+  set('status', filters.status)
+  set('need', filters.needsFabric ? 'yes' : null)
+  set('type', filters.type)
+  set('sfrom', filters.startedFrom)
+  set('sto', filters.startedTo)
+  set('ffrom', filters.finishedFrom)
+  set('fto', filters.finishedTo)
+  return next
+}
+
+/**
+ * The filters that count in this view: status and "Still needs fabric" only while ongoing, the
+ * finish dates only when finished. The others stay in the URL for when she switches back.
+ */
+export function activeProjectFilters(f: ProjectFilters): ProjectFilters {
+  const ongoing = f.view === 'ongoing'
+  return {
+    ...f,
+    status: ongoing ? f.status : null,
+    needsFabric: ongoing && f.needsFabric,
+    finishedFrom: ongoing ? null : f.finishedFrom,
+    finishedTo: ongoing ? null : f.finishedTo,
+  }
+}
+
+/** Whether the project belongs in the view: Ongoing is planned + in progress. */
+export function isInView(p: Pick<Project, 'status'>, view: ProjectView): boolean {
+  return (view === 'finished') === (p.status === 'finished')
+}
+
+/** Words a project can be found by: its name, its type and the fabric set aside for it. */
+function projectSearchText(p: Project, fabricNames: ReadonlyMap<string, string>): string {
+  const fabrics = p.components.flatMap((c) => c.allocations.map((a) => (a.fabricId && fabricNames.get(a.fabricId)) || a.fabricSnapshot))
+  return lower([p.name, PROJECT_TYPES[p.type].label, ...fabrics].filter(Boolean).join('\n'))
+}
+
+/** A date inside from–to (both days included). With a range set, a missing date never matches. */
+function inRange(date: string | null, from: string | null, to: string | null): boolean {
+  if (!from && !to) return true
+  if (!date) return false
+  return (!from || date >= from) && (!to || date <= to)
+}
+
+function matchesProjectFilters(p: Project, f: ProjectFilters): boolean {
+  if (!isInView(p, f.view)) return false
+  if (f.status && p.status !== f.status) return false
+  if (f.needsFabric && !p.stillNeedLabels.length) return false
+  if (f.type && p.type !== f.type) return false
+  if (!inRange(p.dateStarted, f.startedFrom, f.startedTo)) return false
+  if (!inRange(p.dateFinished, f.finishedFrom, f.finishedTo)) return false
+  return true
+}
+
+/**
+ * The projects in the chosen view that match the search and the filters that count there, in the
+ * order they came. `fabricNames` maps a fabric id to the words to find it by; a fabric that's gone
+ * is found by the name saved when the project was finished.
+ */
+export function filterProjects(
+  projects: readonly Project[],
+  filters: ProjectFilters,
+  fabricNames: ReadonlyMap<string, string> = new Map(),
+): Project[] {
+  const f = activeProjectFilters(filters)
+  const words = searchWords(f.q)
+  return projects.filter((p) => {
+    if (!matchesProjectFilters(p, f)) return false
+    if (!words.length) return true
+    const text = projectSearchText(p, fabricNames)
+    return words.every((w) => text.includes(w))
+  })
+}
+
+/** The words a fabric is found by in the project search ("Charm Pack Laguna Sunrise Moda"). */
+export function fabricSearchWords(f: Fabric): string {
+  return [fabricKicker(f), fabricTitle(f), f.name, f.collection, f.maker].filter(Boolean).join(' ')
+}
+
+export const STATUS_WORDS: Record<ProjectStatus, string> = {
+  planned: 'Planned',
+  in_progress: 'In progress',
+  finished: 'Finished',
+}
+
+/** One chip per filter that counts in this view (prototype `projChips`, plus the date ranges). */
+export function projectFilterChips(filters: ProjectFilters): FilterChip[] {
+  const f = activeProjectFilters(filters)
+  const chips: FilterChip[] = []
+  if (f.status) chips.push({ id: 'status', label: STATUS_WORDS[f.status] })
+  if (f.needsFabric) chips.push({ id: 'needsFabric', label: 'Still needs fabric' })
+  if (f.type) chips.push({ id: 'type', label: PROJECT_TYPES[f.type].label })
+  if (f.startedFrom) chips.push({ id: 'startedFrom', label: `Started from ${formatDay(f.startedFrom)}` })
+  if (f.startedTo) chips.push({ id: 'startedTo', label: `Started until ${formatDay(f.startedTo)}` })
+  if (f.finishedFrom) chips.push({ id: 'finishedFrom', label: `Finished from ${formatDay(f.finishedFrom)}` })
+  if (f.finishedTo) chips.push({ id: 'finishedTo', label: `Finished until ${formatDay(f.finishedTo)}` })
+  return chips
+}
+
+const PROJECT_CHIPS = ['status', 'type', 'startedFrom', 'startedTo', 'finishedFrom', 'finishedTo'] as const
+
+/** The filters without the chip she removed. */
+export function removeProjectChip(filters: ProjectFilters, id: string): ProjectFilters {
+  if (id === 'needsFabric') return { ...filters, needsFabric: false }
+  const key = oneOf(id, PROJECT_CHIPS)
+  return key ? { ...filters, [key]: null } : filters
+}
+
+/** No search and no filters, in the same view (prototype `projClear`). */
+export function clearProjectFilters(filters: ProjectFilters): ProjectFilters {
+  return { ...NO_PROJECT_FILTERS, view: filters.view }
+}
+
+/** Any date filter that counts in this view, so "More filters" can start open. */
+export function hasProjectDateFilters(filters: ProjectFilters): boolean {
+  const f = activeProjectFilters(filters)
+  return Boolean(f.startedFrom || f.startedTo || f.finishedFrom || f.finishedTo)
 }

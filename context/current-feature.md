@@ -1,18 +1,34 @@
-# Current Feature
+# Current Feature: Projects Page
 
-<!-- Feature name and short description -->
+`/projects`: project cards with the **Ongoing | Finished** toggle, `FilterBar`, the "Sort and filter" sheet and "+ New project" (spec `14-projects-page-spec`).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **Ongoing | Finished toggle** (`ViewToggle`): joined plain buttons with `aria-pressed`, kept in the URL as `?view=ongoing|finished` (default ongoing, not written to the URL). Ongoing = planned + in progress.
+- **Cards** (`ProjectCard`) in a responsive grid (1 column on phones, 2–3 wider), each a link to `/projects/:id`:
+  - Main photo (16:9) or, with no photo, a short patchwork strip (about 104px, 10 × 2 squares) of its assigned fabrics' swatches.
+  - Name as an `h2`, type badge (rust), status pill, dates ("Started Mar 3" / "Finished Nov 12").
+  - Ongoing: `ProgressBar` with text ("4 of 6 items have fabric") and "Still need: backing, binding".
+  - Finished: how long it took (`formatDuration` in `src/lib/dates.ts`).
+- **`filterProjects` / `sortProjects`** in `src/lib/filters.ts` with tests: text search across name, type, notes text (once notes exist) and fabric names; filters status, type, started from–to, finished from–to (the `PLAN.md` case), "Still needs fabric"; sort by name, date started, date finished, last updated, type. URL read/write helpers and chips like the stash's.
+- **Search and filter UI:** reuse `FilterBar` (search + Filters on one row) and `FilterChips`; status, "Still needs fabric", type and sort in `ProjectFilterSheet` ("Sort and filter"). The first card shows without scrolling at 375px.
+- **Empty states** per view with "Create your first project", plus "No project matches." with Clear filters when filtered.
+- `useProjects()` hook (`queryKeys.projects`), loading / error with "Try again", navy flower quilt background.
+- Toggle, search, filters and sort survive reload and Back.
 
 ## Notes
 
-<!-- Any extra notes -->
+- Matches the prototype's `pageProjects` (`prototype/sewing-stash.html` ~line 1133), `projFilterSheet` (~1155), `updateProjList` (~1178) and the duration text (~line 500: "Took N days" / "Took N weeks" / "Took about N months"; the spec says "Took 3 months", decide at start which wording to follow).
+- Already built to reuse: `FilterBar`, `FilterChips`, `useUrlFilters` (push on filter/sort, first search letter pushes, later typing replaces), `Patchwork` component and `patchwork()` / `swatchForId()` in `src/lib/swatches.ts`, `PageHeading`, `Sheet`, `SortSelect` pattern, `formatDay`, `distinctValues`, `fabricFiltersFromParams` style of URL parsing.
+- The `/api/projects` list (spec 13) already returns each card's items and allocations plus `progress` and `stillNeedLabels` (`src/types/projects.ts`), so cards need no extra requests. Patchwork swatches come from the assigned fabrics' ids (`swatchForId`).
+- Photos and notes come in specs 18–19: until then every card uses the patchwork placeholder and search skips notes text.
+- Quilt background for `/projects` is already navy flowers via `photoFor()`.
+- Testing: filter tests include the finished-date range; demo user at 375px and 1280px, light and dark; compare with the prototype; `npm test`, `npm run lint`, `npm run build`.
+- **Built (in progress):** duration follows the prototype's wording ("Took 1 day" for the same day). URL: `view=finished`, `q`, `status`, `need=yes`, `type`, `sfrom`/`sto`, `ffrom`/`fto`, `sort`/`dir` (default Last updated, newest first). Status and "Still needs fabric" count only in Ongoing, finish dates only in Finished (they stay in the URL). Shared pieces moved out of `stash/`: generic `SortSelect`, `FilterSheetParts` (toggle chips, More filters, date range, Show/Clear), `Segmented.module.css`. New `StatusPill`, `projectText.ts`, `projectSwatches()`.
 
 ## History
 

@@ -1,19 +1,24 @@
 import { useId } from 'react'
-import { FABRIC_SORTS, firstDir, isFabricSortKey, type FabricSort } from '../../lib/filters'
-import { ArrowDownIcon, ArrowUpIcon } from '../icons'
+import type { SortChoice, SortDir } from '../lib/filters'
+import { ArrowDownIcon, ArrowUpIcon } from './icons'
 import styles from './SortSelect.module.css'
 
-interface SortSelectProps {
-  sort: FabricSort
-  onChange: (sort: FabricSort) => void
+interface SortSelectProps<K extends string> {
+  sort: SortChoice<K>
+  /** The sort keys in menu order, with the words she sees. */
+  options: Readonly<Record<K, string>>
+  /** Which way each key sorts first (newest / biggest first, or A to Z). */
+  firstDir: (key: K) => SortDir
+  onChange: (sort: SortChoice<K>) => void
   /** Show "Sort by" above it and let the dropdown fill the width (in the "Sort and filter" sheet). */
   inSheet?: boolean
 }
 
 /** "Sort: Date added" with a button to reverse the order (prototype `stashSortSelect` + `.sortbox`). */
-export function SortSelect({ sort, onChange, inSheet = false }: SortSelectProps) {
+export function SortSelect<K extends string>({ sort, options, firstDir, onChange, inSheet = false }: SortSelectProps<K>) {
   const id = useId()
   const reversed = sort.dir !== firstDir(sort.sort)
+  const isKey = (value: string): value is K => Object.hasOwn(options, value)
   const control = (
     <div className={styles.box}>
       <select
@@ -23,10 +28,10 @@ export function SortSelect({ sort, onChange, inSheet = false }: SortSelectProps)
         value={sort.sort}
         onChange={(e) => {
           const next = e.target.value
-          if (isFabricSortKey(next)) onChange({ sort: next, dir: firstDir(next) })
+          if (isKey(next)) onChange({ sort: next, dir: firstDir(next) })
         }}
       >
-        {Object.entries(FABRIC_SORTS).map(([key, label]) => (
+        {(Object.entries(options) as [K, string][]).map(([key, label]) => (
           <option key={key} value={key}>
             Sort: {label}
           </option>
