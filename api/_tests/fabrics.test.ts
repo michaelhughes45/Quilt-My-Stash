@@ -25,12 +25,14 @@ const fabricRow = (over: Record<string, unknown> = {}) => ({
   date_added: '2025-12-02',
   updated_at: new Date('2026-11-30T15:00:00Z'),
   categories: [{ id: XMAS, name: 'Christmas' }],
+  spoken_for: '0',
+  project_names: [],
   ...over,
 })
 
 const yardage = { kind: 'yardage', name: 'Navy flannel', qty: '3', today: '2026-11-30' }
 
-const SELECT = /from fabrics f/
+const SELECT = /from fabric_summary f/
 const COUNT_FABRICS = /count\(\*\)::int as n from fabrics/
 const COUNT_CATEGORIES = /count\(\*\)::int as n from categories/
 const FIND_CATEGORIES = /select id, lower\(name\) as key from categories/
@@ -40,6 +42,8 @@ const LINK = /insert into fabric_categories/
 const UPDATE = /update fabrics/
 const UNLINK = /delete from fabric_categories/
 const DELETE = /delete from fabrics/
+const FREE_ALLOCATIONS = /delete from allocations a/
+const TOUCH_PROJECTS = /update projects set updated_at/
 
 const send = (path: string, options?: Parameters<typeof apiRequest>[1]) => handler.fetch(apiRequest(path, options))
 
@@ -55,6 +59,8 @@ beforeEach(() => {
   fake.on(UPDATE, [{ id: ID }])
   fake.on(UNLINK, [])
   fake.on(DELETE, [{ id: ID }])
+  fake.on(FREE_ALLOCATIONS, [])
+  fake.on(TOUCH_PROJECTS, [])
 })
 
 describe('signed out and cross-site', () => {
@@ -104,6 +110,7 @@ describe('GET', () => {
     expect(call.text).toMatch(/where f\.user_id = \$1/)
     expect(call.text).toMatch(/json_agg/)
     expect(call.text).toMatch(/order by f\.date_added desc/)
+    expect(call.text).toMatch(/f\.spoken_for, f\.project_names/)
   })
 
   it('gets one fabric by id', async () => {
@@ -259,6 +266,23 @@ describe('DELETE', () => {
     expect(res.status).toBe(200)
     expect((await readBody(res)).data).toEqual({ id: ID })
     expect(fake.callsTo(DELETE)[0].params).toEqual([ID, MOM])
+    expect(fake.callsTo(TOUCH_PROJECTS)).toHaveLength(0)
+  })
+
+  it('takes it off unfinished projects only (scoped to her), and marks those projects changed', async () => {
+    const P1 = '33333333-3333-4333-8333-333333333333'
+    fake.on(FREE_ALLOCATIONS, [{ project_id: P1 }, { project_id: P1 }])
+    const res = await send(`/api/fabrics?id=${ID}`, { method: 'DELETE', body: {} })
+    expect(res.status).toBe(200)
+    const [free] = fake.callsTo(FREE_ALLOCATIONS)
+    expect(free.params).toEqual([ID, MOM])
+    expect(free.text).toMatch(/p\.status <> 'finished'/)
+    expect(free.text).toMatch(/p\.user_id = \$2/)
+    // Rows Finish already deducted stay as history, even on a project moved back to in progress.
+    expect(free.text).toMatch(/a\.qty_deducted is null/)
+    expect(fake.callsTo(TOUCH_PROJECTS)[0].params).toEqual([[P1], MOM])
+    // Assignments go first, then the fabric (finished projects keep theirs, set null by the foreign key).
+    expect(fake.calls.findIndex((c) => FREE_ALLOCATIONS.test(c.text))).toBeLessThan(fake.calls.findIndex((c) => DELETE.test(c.text)))
   })
 
   it('another user’s fabric → 404', async () => {

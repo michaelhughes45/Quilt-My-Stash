@@ -9,7 +9,7 @@ const hasId = (req: Request) => new URL(req.url).searchParams.has('id')
 /**
  * /api/fabrics
  * GET → every fabric, newest first · GET ?id= → one · POST → create (201)
- * PUT ?id= → update · DELETE ?id= → delete
+ * PUT ?id= → update · DELETE ?id= → delete (taking it off unfinished projects' items)
  */
 export default methods({
   async GET(req) {
@@ -40,7 +40,7 @@ export default methods({
   async DELETE(req) {
     const user = await requireUser(req)
     const id = requireId(req)
-    await deleteFabric(query, user.id, id)
+    await transaction((db) => deleteFabric(db, user.id, id))
     return json(200, { data: { id } })
   },
 })

@@ -1,5 +1,8 @@
 import { qtyEquals, roundQty } from '../../src/lib/fractions.js'
-import type { Category, CategoryRef, Fabric, FabricKind } from '../../src/types/fabrics.js'
+import type { ComponentKey, ProjectType } from '../../src/lib/projectTypes.js'
+import { projectProgress, stillNeedLabels } from '../../src/lib/stash.js'
+import type { Category, CategoryRef, Fabric, FabricKind, QtyUnit } from '../../src/types/fabrics.js'
+import type { Allocation, Project, ProjectComponent, ProjectStatus } from '../../src/types/projects.js'
 
 /**
  * `numeric` columns arrive from the driver as strings ("1.500"). Convert them here, once, before
@@ -32,9 +35,9 @@ export interface FabricRow {
   date_added: string
   updated_at: Date | string
   categories: CategoryRef[] | null
-  /** From fabric_summary once projects exist (spec 13); missing until then. */
-  spoken_for?: string | number | null
-  project_names?: string[] | null
+  /** From fabric_summary: set aside for unfinished projects, and their names. */
+  spoken_for: string | number | null
+  project_names: string[] | null
 }
 
 export interface CategoryRow {
@@ -73,4 +76,82 @@ export function toFabric(row: FabricRow): Fabric {
 
 export function toCategory(row: CategoryRow): Category {
   return { id: row.id, name: row.name, fabricCount: Number(row.fabric_count) }
+}
+
+/** An allocation as `json_build_object` returns it (numerics arrive as JSON numbers or strings). */
+export interface AllocationRow {
+  id: string
+  fabric_id: string | null
+  qty: string | number
+  qty_deducted: string | number | null
+  fabric_snapshot: string | null
+}
+
+export interface ComponentRow {
+  id: string
+  component: ComponentKey
+  label: string | null
+  required: boolean
+  unit: QtyUnit
+  qty_needed: string | number | null
+  sort_order: number
+  allocations: AllocationRow[] | null
+}
+
+/** A project as the project queries select it (`api/_lib/projectQueries.ts`). */
+export interface ProjectRow {
+  id: string
+  name: string
+  type: ProjectType
+  status: ProjectStatus
+  finished_size: string
+  block_size: string | null
+  /** Dates selected as `::text`, so already `YYYY-MM-DD`. */
+  date_started: string | null
+  date_finished: string | null
+  created_at: Date | string
+  updated_at: Date | string
+  components: ComponentRow[] | null
+}
+
+function toAllocation(row: AllocationRow): Allocation {
+  return {
+    id: row.id,
+    fabricId: row.fabric_id,
+    qty: toQty(row.qty),
+    qtyDeducted: toQtyOrNull(row.qty_deducted),
+    fabricSnapshot: row.fabric_snapshot,
+  }
+}
+
+function toComponent(row: ComponentRow): ProjectComponent {
+  return {
+    id: row.id,
+    component: row.component,
+    label: row.label,
+    required: row.required,
+    unit: row.unit,
+    qtyNeeded: toQtyOrNull(row.qty_needed),
+    sortOrder: row.sort_order,
+    allocations: (row.allocations ?? []).map(toAllocation),
+  }
+}
+
+export function toProject(row: ProjectRow): Project {
+  const components = (row.components ?? []).map(toComponent)
+  return {
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    status: row.status,
+    finishedSize: row.finished_size,
+    blockSize: row.block_size,
+    dateStarted: row.date_started,
+    dateFinished: row.date_finished,
+    components,
+    progress: projectProgress(components),
+    stillNeedLabels: stillNeedLabels(components),
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  }
 }

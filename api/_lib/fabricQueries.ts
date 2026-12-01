@@ -7,17 +7,20 @@ import { toFabric, type FabricRow } from './rows.js'
 
 // Every query here is scoped by the session's user id ($1), never one from the request.
 
-/** A fabric with its categories as a JSON array (one query for the whole list). */
+/**
+ * A fabric with its spoken-for total and project names (fabric_summary) and its categories as a
+ * JSON array (one query for the whole list).
+ */
 const SELECT_FABRIC = `
   select f.id, f.kind, f.precut_type, f.name, f.fabric_type, f.qty, f.collection, f.maker, f.notes,
-         f.date_added::text as date_added, f.updated_at,
+         f.date_added::text as date_added, f.updated_at, f.spoken_for, f.project_names,
          coalesce(
            (select json_agg(json_build_object('id', c.id, 'name', c.name) order by lower(c.name))
               from fabric_categories fc
               join categories c on c.id = fc.category_id
              where fc.fabric_id = f.id),
            '[]'::json) as categories
-    from fabrics f
+    from fabric_summary f
    where f.user_id = $1`
 
 const LIST_FABRICS = `${SELECT_FABRIC}
@@ -29,6 +32,17 @@ const ONE_FABRIC = `${SELECT_FABRIC}
 /** Every fabric of the user, newest first. */
 export async function listFabrics(db: Db, userId: string): Promise<Fabric[]> {
   const rows = await db<FabricRow>(LIST_FABRICS, [userId])
+  return rows.map(toFabric)
+}
+
+const FABRICS_BY_ID = `${SELECT_FABRIC}
+     and f.id = any($2::uuid[])
+   order by f.date_added desc, f.created_at desc`
+
+/** These fabrics of hers (others' ids are skipped), newest first. */
+export async function listFabricsByIds(db: Db, userId: string, ids: string[]): Promise<Fabric[]> {
+  if (ids.length === 0) return []
+  const rows = await db<FabricRow>(FABRICS_BY_ID, [userId, ids])
   return rows.map(toFabric)
 }
 
@@ -113,8 +127,26 @@ export async function updateFabric(db: Db, userId: string, id: string, input: Fa
   return getFabric(db, userId, id)
 }
 
-/** Deletes a fabric (its category links go with it). 404 when it isn't hers. */
+/**
+ * Deletes a fabric. Call inside a transaction. Fabric set aside for unfinished projects is taken
+ * off those items first (they go back to Still needed). Rows Finish already deducted (finished
+ * projects, or ones moved back to in progress) are history: they stay, with fabric_id set to null
+ * by the foreign key. 404 when it isn't hers.
+ */
 export async function deleteFabric(db: Db, userId: string, id: string): Promise<void> {
+  const freed = await db<{ project_id: string }>(
+    `delete from allocations a
+      using project_components c, projects p
+      where a.component_id = c.id and c.project_id = p.id
+        and a.fabric_id = $1 and p.user_id = $2 and p.status <> 'finished'
+        and a.qty_deducted is null
+      returning c.project_id`,
+    [id, userId],
+  )
   const deleted = await db('delete from fabrics where id = $1 and user_id = $2 returning id', [id, userId])
   if (deleted.length === 0) throw new HttpError(404, 'That fabric wasn’t found.')
+  const projectIds = [...new Set(freed.map((r) => r.project_id))]
+  if (projectIds.length > 0) {
+    await db('update projects set updated_at = now() where id = any($1::uuid[]) and user_id = $2', [projectIds, userId])
+  }
 }

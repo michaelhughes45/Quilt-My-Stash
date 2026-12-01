@@ -77,7 +77,7 @@ Full behaviour is in `PLAN.md` (Screens, Search, filter & sort, Spoken-for vs. s
 
 - `qty` is a number. Unit from `kind`: precut = whole count, yardage = yards. Component units: `yards` | `precuts` | `each`.
 - Quantities are typed and shown as fractions ("1 ½", "¾"), rounded to the nearest ⅛, through `src/lib/fractions.ts`.
-- **Spoken for** = sum of allocations on non-finished projects (`fabric_summary` view). **Available** = qty − spoken for. Over-committed when spoken for > qty: shown (as "short" in the UI), never blocked.
+- **Spoken for** = sum of allocations on non-finished projects that Finish hasn't already deducted (`fabric_summary` view; a re-opened project's used fabric doesn't count again). **Available** = qty − spoken for. Over-committed when spoken for > qty: shown (as "short" in the UI), never blocked.
 - **Still need** = max(0, needed − assigned). A partly covered component is in both lists.
 - **Finish** (one transaction): subtract `min(allocated, fabric.qty)` per allocation, save `qty_deducted` and a `fabric_snapshot`, delete fabrics that reach 0 (`ON DELETE SET NULL` keeps history), remove the deleted fabrics' allocations from other active projects, set Finished and `date_finished`. Re-opening does not restore fabric.
 - **Automatic dates**: new fabric → `date_added` today; In progress → `date_started` today if empty; Finished → `date_finished` today; moving back clears the later date. "Today" comes from the browser.
@@ -178,8 +178,8 @@ create table project_images (
 
 create view fabric_summary as
   select f.*,
-         coalesce(sum(a.qty) filter (where p.status <> 'finished'), 0) as spoken_for,
-         coalesce(array_agg(distinct p.name) filter (where p.status <> 'finished'), '{}') as project_names
+         coalesce(sum(a.qty) filter (where p.status <> 'finished' and a.qty_deducted is null), 0) as spoken_for,
+         coalesce(array_agg(distinct p.name) filter (where p.status <> 'finished' and a.qty_deducted is null), '{}') as project_names
   from fabrics f
   left join allocations a on a.fabric_id = f.id
   left join project_components c on c.id = a.component_id
@@ -191,7 +191,8 @@ create view fabric_summary as
 -- Postgres does not index foreign keys automatically. Each migration that adds a table adds these:
 create index projects_user on projects (user_id);
 create index project_components_project on project_components (project_id);
-create index allocations_component on allocations (component_id);
+create unique index allocations_component on allocations (component_id, fabric_id);  -- one row per fabric per item; setting more aside adds to it
+create unique index project_components_one_each on project_components (project_id, component) where component <> 'other';
 create index allocations_fabric on allocations (fabric_id);
 create index fabric_categories_category on fabric_categories (category_id);
 create index project_notes_project on project_notes (project_id, created_at desc);
@@ -421,7 +422,7 @@ Filled in by spec 22. Planned:
 - Migrations must be backward-compatible with the code that is live while they run (expand, then contract): add new columns/tables first, and remove old ones in a later deploy.
 - **Backups**: a daily snapshot schedule on the Neon `production` branch, plus Mom's own "Download my stash" CSV. Restore steps (Neon snapshot restore, or point-in-time restore within the plan's window) written here in spec 22.
 - **Security headers** in `vercel.json`: `Content-Security-Policy` (`default-src 'self'`; fonts from `fonts.googleapis.com` / `fonts.gstatic.com`; images from `'self'`, `data:`, `blob:` and the Blob store host; `connect-src 'self'` plus the Blob upload host; the inline theme script by hash; `frame-ancestors 'none'`; `object-src 'none'`; `base-uri 'self'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
-- Vercel Hobby limits the number of functions per deployment (check the current number). `api/` is planned at 11 files; keep it under the limit by merging resources into fewer files rather than adding new ones (the CSV export is built in the browser, not a function).
+- Vercel Hobby limits the number of functions per deployment: 12 without a framework (checked 2026-12-01, vercel.com/docs/functions/runtimes). `api/` is planned at 11 files (auth, me, health, fabrics, categories, projects, components, allocations, notes, images, upload); keep it under the limit by merging resources into fewer files rather than adding new ones (the CSV export is built in the browser, not a function).
 - Production variables live only in Vercel (Production environment), never in `.env`. `DEMO_SEED_HOST` is never set there.
 - Google OAuth client gets the live origin and `https://<domain>/api/auth/callback/google`.
 - Resend needs a verified sending domain so reset emails reach Mom (`onboarding@resend.dev` only delivers to the Resend account owner); `EMAIL_FROM` uses that domain.

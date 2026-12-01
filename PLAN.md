@@ -138,7 +138,7 @@ The exact SQL is in `context/project-overview.md` (Data Model).
 - **project_images**: id, project_id, url (Blob), caption (opt), is_completed_photo bool, created_at.
 - **project_components**: id, project_id, component (precut/yardage, background, backing, border, binding, interfacing, batting, zipper, other), label (for "other"), required bool, unit (`yards` | `precuts` | `each`), qty_needed numeric.
 - **allocations**: id, component_id, fabric_id (nullable, `ON DELETE SET NULL`), qty numeric, qty_deducted numeric (filled in on finish), fabric_snapshot text (filled in on finish). When an allocation is added or edited, the fabric's "spoken for" updates automatically.
-- **View `fabric_summary`**: each fabric plus `spoken_for = SUM(allocations.qty)` over non-finished projects, plus an array of project names. This gives the "Spoken for" column and the multi-project "Projects" column without storing duplicate data.
+- **View `fabric_summary`**: each fabric plus `spoken_for = SUM(allocations.qty)` over non-finished projects (skipping fabric Finish already deducted, so re-opening a project doesn't count it again), plus an array of project names. This gives the "Spoken for" column and the multi-project "Projects" column without storing duplicate data.
 
 **Indexes:** Postgres doesn't index foreign keys by itself, so every `user_id`, `project_id`, `component_id`, `fabric_id` and `category_id` column gets an index in the migration that creates it (see `context/project-overview.md`).
 

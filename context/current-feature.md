@@ -1,18 +1,37 @@
-# Current Feature
+# Current Feature: Projects Backend
 
-<!-- Feature name and short description -->
+Projects, their components (items) and fabric allocations in the database, the type templates, the `fabric_summary` view, automatic dates, and the `/api/projects`, `/api/components` and `/api/allocations` functions. No UI. Finish comes in spec 17; notes and photos in 18–19.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **Migration `004-projects.sql`**: `projects`, `project_components`, `allocations` and the `fabric_summary` view exactly as in `context/project-overview.md` (Data Model), with indexes `projects_user`, `project_components_project`, `allocations_component`, `allocations_fabric`. No `project_notes` / `project_images` yet, and no FK on `main_image_id`.
+- **`EXPLAIN` check** on `select * from fabric_summary where user_id = $1` (development branch). If the `user_id` filter isn't applied before the aggregate, rewrite the view with a lateral subquery per fabric. Record the result in History.
+- **`src/lib/projectTypes.ts`**: `COMPONENTS` (key, label, default unit) and `PROJECT_TYPES` (quilt, runner, pillow, bag, other) as plain config matching `PLAN.md` and the prototype's `COMP` / `TYPES`: required / optional / not allowed per component, `blockSize` allowed or not, bag allows repeatable "other", "Other" type has everything optional. `templateFor(type)` + tests.
+- **`src/lib/stash.ts`** (pure): `assignedQty`, `stillNeed` = `max(0, needed − assigned)`, `isCovered`, `projectProgress` ("4 of 6 items have fabric"), `stillNeedLabels` + tests.
+- **`src/lib/projectDates.ts`** (pure): `applyStatusChange(project, newStatus, today)`: In progress sets `date_started` if empty, Finished sets `date_finished`, moving back clears the later dates + tests.
+- **`api/projects.ts`**: `GET` list (cards with progress, still-need labels, dates; every card in **one query**), `GET ?id=` detail (components with allocations and each allocated fabric's summary), `POST` create with components in one transaction (checked against the template: required present, none disallowed), `PUT ?id=` info and status (dates via `applyStatusChange`, hand-edited dates allowed), `DELETE ?id=`.
+- **`api/components.ts`**: add / update (qty needed, unit, label) / delete, checked against the template; owned through `projects`.
+- **`api/allocations.ts`**: create (fabric and component both the user's; qty > 0; may exceed available), update qty, delete.
+- **`api/fabrics.ts`** reads from `fabric_summary` (`spokenFor`, `projectNames`, `available`, `overCommitted`). Deleting a fabric assigned to active projects is allowed: in one transaction, allocations on non-finished projects are removed and finished ones keep history (`fabric_id` set null).
+- Every request that may change dates carries `today`, validated `YYYY-MM-DD`.
+- **Limits**: 500 projects per account, 50 items per project → 400 with a plain message (`src/lib/limits.ts`).
+- **Function count**: check the current Vercel Hobby limit; if `api/` would go over it with notes, images and upload still to come, merge `components` and `allocations` into `projects.ts` (`?resource=` / `?action=`) now and update `project-overview.md`.
+- **Seed** adds the prototype's sample projects and allocations.
+- `src/types/projects.ts`, `src/lib/validations/projects.ts`, row mappers in `api/_lib/rows.ts`.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype reference** (`prototype/sewing-stash.html`): `COMP` (line ~564) and `TYPES` (~571) for the templates, `seed()` (~583) for sample projects and allocations, `assigned` (~680) and nearby helpers for still-need/progress, `finishProject` (~1426) for context only (Finish is spec 17). No screen to match: this spec has no UI.
+- Child rows are owned through their parent: every component/allocation query joins `projects` and filters `user_id` in the same statement. An allocation may only join a fabric and a component of the same user (cross-user fabric → 404).
+- Spoken for excludes finished projects; finished allocations keep their history.
+- Follow the spec 09 patterns: `methods()` / `parse()` / `requireId()` in `api/_lib/http.ts`, the `Db` query function and `withTransaction`, SQL in an `api/_lib/*Queries.ts` file, `toQty()` for every `numeric`, handler tests in `api/_tests/` with the scripted fake database (`helpers.ts`).
+- "Today" always comes from the browser; never compute it on the server.
+- **Testing**: handler tests for template validation, cross-user fabric on an allocation → 404, over-allocation allowed, status changes set/clear dates, 401/403/404 everywhere (incl. non-UUID ids), project and item limits. Seeded data: `GET /api/fabrics` shows spoken-for > qty and both project names on a fabric used twice. `npm test`, `npm run lint`, `npm run build` pass.
+- Run the `stash-math-reviewer` agent before completing.
 
 ## History
 

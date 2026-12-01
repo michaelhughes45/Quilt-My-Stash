@@ -1,42 +1,12 @@
 import { z } from 'zod'
-import { isDateStr } from '../dates.js'
-import { isWholeNumber, MAX_QTY, parseQty, roundQty } from '../fractions.js'
+import { isWholeNumber } from '../fractions.js'
+import { dateField, optionalText, qtyAmount } from './common.js'
 
 const CATEGORY_NAME_MAX = 40
 export const CATEGORIES_PER_FABRIC = 20
 
-/** Trims; empty or missing → null. */
-const optionalText = (max: number, tooLong: string) =>
-  z.preprocess(
-    (v) => {
-      if (v === undefined || v === null) return null
-      if (typeof v !== 'string') return v
-      const trimmed = v.trim()
-      return trimmed === '' ? null : trimmed
-    },
-    z.string().max(max, tooLong).nullable(),
-  )
-
 /** A number, or text like "1 1/2", "¾", "2 yds" read through parseQty. */
-export const qtyField = z
-  .union([z.number(), z.string()], { error: 'Please type how much you have, like 2 or 1 1/2.' })
-  .transform((v, ctx) => {
-    const n = typeof v === 'number' ? v : parseQty(v)
-    if (n === null || !Number.isFinite(n)) {
-      ctx.addIssue({ code: 'custom', message: 'Please type how much you have, like 2 or 1 1/2.' })
-      return z.NEVER
-    }
-    return n
-  })
-  .pipe(
-    z
-      .number()
-      .min(0, 'The amount can’t be less than 0.')
-      .max(MAX_QTY, `Please use an amount of ${MAX_QTY.toLocaleString('en-US')} or less.`)
-      .transform(roundQty),
-  )
-
-const dateField = z.string().refine(isDateStr, 'Please pick a real date.')
+export const qtyField = qtyAmount('Please type how much you have, like 2 or 1 1/2.')
 
 export const categoryNameField = z
   .string({ error: 'Please type a category name.' })
