@@ -13,3 +13,8 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+.fill {
+  flex: 1;
+  min-width: 0;
+}
