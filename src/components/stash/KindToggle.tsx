@@ -1,5 +1,5 @@
 import type { FabricKind } from '../../types/fabrics'
-import styles from './KindToggle.module.css'
+import styles from '../Segmented.module.css'
 
 const KINDS: [FabricKind, string][] = [
   ['precut', 'Precut'],

@@ -1,4 +1,4 @@
-/* Prototype .seg: joined buttons, the chosen one filled green. */
+/* Prototype .seg: joined buttons, the chosen one filled green (KindToggle, ViewToggle). */
 .seg {
   display: inline-grid;
   grid-auto-flow: column;

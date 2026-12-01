@@ -1,0 +1,25 @@
+/* Prototype .pill: the words say the status, the colour only helps. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.planned {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.in_progress {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.finished {
+  background: var(--good-soft);
+  color: var(--good);
+}

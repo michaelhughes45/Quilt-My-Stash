@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDay, isDateStr, localToday } from './dates'
+import { daysBetween, formatDay, formatDuration, isDateStr, localToday } from './dates'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -62,5 +62,37 @@ describe('formatDay', () => {
 
   it('returns an empty string for a bad date', () => {
     expect(formatDay('nope', { now })).toBe('')
+  })
+})
+
+describe('daysBetween', () => {
+  it('counts calendar days, across a daylight-saving change', () => {
+    expect(daysBetween('2026-03-01', '2026-03-15')).toBe(14)
+    expect(daysBetween('2026-10-30', '2026-11-02')).toBe(3)
+  })
+
+  it('is null for a bad date', () => {
+    expect(daysBetween('2026-02-30', '2026-03-01')).toBeNull()
+  })
+})
+
+describe('formatDuration', () => {
+  it.each([
+    ['2026-03-03', '2026-03-03', 'Took 1 day'],
+    ['2026-03-03', '2026-03-04', 'Took 1 day'],
+    ['2026-03-03', '2026-03-08', 'Took 5 days'],
+    ['2026-03-01', '2026-03-14', 'Took 13 days'],
+    ['2026-03-01', '2026-03-15', 'Took 2 weeks'],
+    ['2026-03-01', '2026-05-09', 'Took 10 weeks'],
+    ['2026-03-01', '2026-05-10', 'Took about 2 months'],
+    ['2025-01-10', '2026-01-10', 'Took about 12 months'],
+  ])('%s to %s → %s', (from, to, words) => {
+    expect(formatDuration(from, to)).toBe(words)
+  })
+
+  it('is empty without both dates or when the finish comes first', () => {
+    expect(formatDuration(null, '2026-03-03')).toBe('')
+    expect(formatDuration('2026-03-03', null)).toBe('')
+    expect(formatDuration('2026-03-05', '2026-03-03')).toBe('')
   })
 })

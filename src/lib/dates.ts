@@ -38,3 +38,26 @@ export function formatDay(value: string, options: { withYear?: boolean; now?: Da
     ...(showYear ? { year: 'numeric' } : {}),
   })
 }
+
+/** Whole days from one `YYYY-MM-DD` to another, counted on the calendar (no daylight-saving drift). */
+export function daysBetween(from: string, to: string): number | null {
+  if (!isDateStr(from) || !isDateStr(to)) return null
+  const utc = (s: string) => {
+    const [y, m, d] = s.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  return Math.round((utc(to) - utc(from)) / 86_400_000)
+}
+
+/**
+ * How long a project took, in the prototype's words (`took`): "Took 5 days", "Took 3 weeks",
+ * "Took about 2 months". Empty when a date is missing or the finish is before the start.
+ */
+export function formatDuration(started: string | null, finished: string | null): string {
+  const days = started && finished ? daysBetween(started, finished) : null
+  if (days === null || days < 0) return ''
+  if (days < 2) return 'Took 1 day'
+  if (days < 14) return `Took ${days} days`
+  if (days < 70) return `Took ${Math.round(days / 7)} weeks`
+  return `Took about ${Math.round(days / 30)} months`
+}

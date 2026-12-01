@@ -1,0 +1,17 @@
+/* Prototype .bar: a 10px track with the covered share in green. */
+.bar {
+  height: 10px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+/* Full width, scaled down to the share, so it never needs a width in a style attribute. */
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  border-radius: 4px;
+  transform-origin: left;
+  scale: var(--share) 1;
+}

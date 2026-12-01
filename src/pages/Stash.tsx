@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { FilterBar } from '../components/FilterBar'
 import { PlusIcon } from '../components/icons'
 import { PageHeading } from '../components/layout/PageHeading'
-import { SortSelect } from '../components/stash/SortSelect'
+import { SortSelect } from '../components/SortSelect'
 import { StashCard } from '../components/stash/StashCard'
 import { StashFilterSheet } from '../components/stash/StashFilterSheet'
 import { StashTable } from '../components/stash/StashTable'
@@ -14,6 +14,7 @@ import { PRECUT_TYPES } from '../lib/fabricOptions'
 import {
   distinctValues,
   FABRIC_SORTS,
+  firstDir,
   fabricFilterChips,
   fabricFiltersFromParams,
   fabricFiltersToParams,
@@ -165,7 +166,7 @@ export default function Stash() {
         searchPlaceholder="Search fabric"
         filterCount={chips.length}
         onOpenFilters={() => setSheetOpen(true)}
-        sort={<SortSelect sort={sort} onChange={changeSort} />}
+        sort={<SortSelect sort={sort} options={FABRIC_SORTS} firstDir={firstDir} onChange={changeSort} />}
         chips={chips}
         onRemoveChip={(id) => changeFilters(removeFabricChip(filters, id))}
         onClearAll={clearAll}

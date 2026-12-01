@@ -1,10 +1,9 @@
-import { useId, useState, type ReactNode } from 'react'
-import { isDateStr } from '../../lib/dates'
-import { hasCategory, hasMoreFilters, toggleCategory, type FabricFilters, type FabricSort } from '../../lib/filters'
+import { useId, useState } from 'react'
+import { FABRIC_SORTS, firstDir, hasCategory, hasMoreFilters, toggleCategory, type FabricFilters, type FabricSort } from '../../lib/filters'
 import { formatQty, parseQty } from '../../lib/fractions'
+import { ChoiceGroup, DateRange, FieldPair, MoreFilters, NarrowPair, RangeGroup, SheetActions, ToggleChip } from '../FilterSheetParts'
 import { Sheet } from '../Sheet'
-import { SortSelect } from './SortSelect'
-import styles from './StashFilterSheet.module.css'
+import { SortSelect } from '../SortSelect'
 
 interface StashFilterSheetProps {
   open: boolean
@@ -38,7 +37,7 @@ function SheetBody({ filters, onChange, sort, onSortChange, onClear, onClose, re
 
   return (
     <>
-      <SortSelect sort={sort} onChange={onSortChange} inSheet />
+      <SortSelect sort={sort} options={FABRIC_SORTS} firstDir={firstDir} onChange={onSortChange} inSheet />
 
       <ChoiceGroup
         label="Kind"
@@ -53,89 +52,42 @@ function SheetBody({ filters, onChange, sort, onSortChange, onClear, onClose, re
 
       <CategoryChoices filters={filters} categories={lists.categories} onChange={onChange} />
 
-      <details className={styles.more} open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
-        <summary>More filters</summary>
-        <div className={styles.moreBody}>
-          <div className={styles.grid2}>
-            <WordSelect label="Precut type" value={filters.precutType} options={lists.precutTypes} onPick={(precutType) => set({ precutType })} />
-            <WordSelect label="Maker" value={filters.maker} options={lists.makers} onPick={(maker) => set({ maker })} />
-          </div>
-          <ChoiceGroup
-            label="How much"
-            value={filters.amount}
-            options={[
-              [null, 'Any'],
-              ['free', 'Has some free'],
-              ['short', 'Short'],
-            ]}
-            onPick={(amount) => set({ amount })}
-            hint="Short means more is set aside for projects than you have."
-          />
-          <ChoiceGroup
-            label="Projects"
-            value={filters.used}
-            options={[
-              [null, 'Any'],
-              ['yes', 'Used in a project'],
-              ['no', 'Not in any project'],
-            ]}
-            onPick={(used) => set({ used })}
-          />
-          <QtyRange filters={filters} onChange={onChange} />
-          <DateRange filters={filters} onChange={onChange} />
-        </div>
-      </details>
+      <MoreFilters open={moreOpen} onToggle={setMoreOpen}>
+        <FieldPair>
+          <WordSelect label="Precut type" value={filters.precutType} options={lists.precutTypes} onPick={(precutType) => set({ precutType })} />
+          <WordSelect label="Maker" value={filters.maker} options={lists.makers} onPick={(maker) => set({ maker })} />
+        </FieldPair>
+        <ChoiceGroup
+          label="How much"
+          value={filters.amount}
+          options={[
+            [null, 'Any'],
+            ['free', 'Has some free'],
+            ['short', 'Short'],
+          ]}
+          onPick={(amount) => set({ amount })}
+          hint="Short means more is set aside for projects than you have."
+        />
+        <ChoiceGroup
+          label="Projects"
+          value={filters.used}
+          options={[
+            [null, 'Any'],
+            ['yes', 'Used in a project'],
+            ['no', 'Not in any project'],
+          ]}
+          onPick={(used) => set({ used })}
+        />
+        <QtyRange filters={filters} onChange={onChange} />
+        <DateRange legend="Date added" from={filters.from} to={filters.to} onChange={(from, to) => onChange({ ...filters, from, to })} />
+      </MoreFilters>
 
-      <div className={styles.actions}>
-        <button type="button" className={`btn primary ${styles.show}`} onClick={onClose}>
-          Show {resultCount.toLocaleString('en-US')} {resultCount === 1 ? 'fabric' : 'fabrics'}
-        </button>
-        <button type="button" className="btn" onClick={onClear}>
-          Clear
-        </button>
-      </div>
+      <SheetActions
+        showLabel={`Show ${resultCount.toLocaleString('en-US')} ${resultCount === 1 ? 'fabric' : 'fabrics'}`}
+        onShow={onClose}
+        onClear={onClear}
+      />
     </>
-  )
-}
-
-function ToggleChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className={styles.toggle} aria-pressed={on} onClick={onClick}>
-      {children}
-    </button>
-  )
-}
-
-interface ChoiceGroupProps<T extends string> {
-  label: string
-  value: T | null
-  options: [T | null, string][]
-  onPick: (value: T | null) => void
-  hint?: string
-}
-
-/** One choice from a few, as toggle chips (prototype `.togglechip`). */
-function ChoiceGroup<T extends string>({ label, value, options, onPick, hint }: ChoiceGroupProps<T>) {
-  const labelId = useId()
-  const hintId = useId()
-  return (
-    <div className="field">
-      <span className="lbl" id={labelId}>
-        {label}
-      </span>
-      <div className="chips" role="group" aria-labelledby={labelId} aria-describedby={hint ? hintId : undefined}>
-        {options.map(([v, text]) => (
-          <ToggleChip key={text} on={value === v} onClick={() => onPick(v)}>
-            {text}
-          </ToggleChip>
-        ))}
-      </div>
-      {hint && (
-        <span className="hint" id={hintId}>
-          {hint}
-        </span>
-      )}
-    </div>
   )
 }
 
@@ -190,18 +142,13 @@ function WordSelect({ label, value, options, onPick }: WordSelectProps) {
 }
 
 function QtyRange({ filters, onChange }: { filters: FabricFilters; onChange: (f: FabricFilters) => void }) {
-  const hintId = useId()
   return (
-    <fieldset className={styles.range} aria-describedby={hintId}>
-      <legend className="lbl">How much you have</legend>
-      <div className={styles.pair}>
+    <RangeGroup legend="How much you have" hint="Packs for precuts, yards for yardage. Fractions are fine: 1 1/2.">
+      <NarrowPair>
         <QtyBound label="At least" value={filters.qtyMin} onCommit={(qtyMin) => onChange({ ...filters, qtyMin })} />
         <QtyBound label="At most" value={filters.qtyMax} onCommit={(qtyMax) => onChange({ ...filters, qtyMax })} />
-      </div>
-      <span className="hint" id={hintId}>
-        Packs for precuts, yards for yardage. Fractions are fine: 1 1/2.
-      </span>
-    </fieldset>
+      </NarrowPair>
+    </RangeGroup>
   )
 }
 
@@ -261,26 +208,5 @@ function QtyBound({ label, value, onCommit }: { label: string; value: number | n
         </span>
       )}
     </div>
-  )
-}
-
-function DateRange({ filters, onChange }: { filters: FabricFilters; onChange: (f: FabricFilters) => void }) {
-  const fromId = useId()
-  const toId = useId()
-  const pick = (value: string) => (isDateStr(value) ? value : null)
-  return (
-    <fieldset className={styles.range}>
-      <legend className="lbl">Date added</legend>
-      <div className={styles.grid2}>
-        <div className="field">
-          <label htmlFor={fromId}>From</label>
-          <input id={fromId} type="date" value={filters.from ?? ''} max={filters.to ?? undefined} onChange={(e) => onChange({ ...filters, from: pick(e.target.value) })} />
-        </div>
-        <div className="field">
-          <label htmlFor={toId}>To</label>
-          <input id={toId} type="date" value={filters.to ?? ''} min={filters.from ?? undefined} onChange={(e) => onChange({ ...filters, to: pick(e.target.value) })} />
-        </div>
-      </div>
-    </fieldset>
   )
 }
