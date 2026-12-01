@@ -465,7 +465,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 ### 🟠 Phase 3 — Projects
 
 - [x] `13-projects-backend-spec`: projects, components, allocations, `fabric_summary`, templates, automatic dates
-- [ ] `14-projects-page-spec`: Ongoing / Finished cards, filters
+- [x] `14-projects-page-spec`: Ongoing / Finished cards, filters
 - [ ] `15-new-project-form-spec`: type dropdown + component checklist
 - [ ] `16-project-page-spec`: info, still needed / already have, `FabricPicker`, edit items
 - [ ] `17-finish-project-spec`: deduction transaction and report
