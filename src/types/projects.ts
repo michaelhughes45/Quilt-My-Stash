@@ -1,0 +1,57 @@
+import type { ComponentKey, ProjectType } from '../lib/projectTypes.js'
+import type { Fabric, QtyUnit } from './fabrics.js'
+
+export type { ComponentKey, ProjectType }
+
+export type ProjectStatus = 'planned' | 'in_progress' | 'finished'
+
+/** Fabric set aside for one item. `qty` is in the fabric's own unit (packs or yards). */
+export interface Allocation {
+  id: string
+  /** Null once the fabric has been deleted (finished projects keep the row as history). */
+  fabricId: string | null
+  qty: number
+  /** How much Finish took out of the stash (spec 17). */
+  qtyDeducted: number | null
+  /** The fabric's name at Finish, kept after the fabric is gone ("Charm Pack · Laguna Sunrise"). */
+  fabricSnapshot: string | null
+}
+
+/** One item of a project (backing, binding, ...). */
+export interface ProjectComponent {
+  id: string
+  component: ComponentKey
+  /** Only for "other": what it is ("Handles"). */
+  label: string | null
+  required: boolean
+  unit: QtyUnit
+  /** Null = she hasn't filled in the amount yet. */
+  qtyNeeded: number | null
+  sortOrder: number
+  allocations: Allocation[]
+}
+
+/** GET /api/projects: one project card, with its items so the shopping list needs no other request. */
+export interface Project {
+  id: string
+  name: string
+  type: ProjectType
+  status: ProjectStatus
+  finishedSize: string
+  blockSize: string | null
+  dateStarted: string | null
+  dateFinished: string | null
+  components: ProjectComponent[]
+  /** "4 of 6 items have fabric". */
+  progress: { covered: number; total: number }
+  /** Items not yet covered ("Backing", "Binding"). */
+  stillNeedLabels: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** GET /api/projects?id= and every project, item or fabric-assignment write: the project plus the fabrics it uses. */
+export interface ProjectDetail extends Project {
+  /** Each fabric set aside for this project, with its stash totals (spoken for across all projects). */
+  fabrics: Fabric[]
+}

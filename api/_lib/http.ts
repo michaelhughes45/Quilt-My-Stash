@@ -50,6 +50,14 @@ export function requireId(req: Request, name = 'id'): string {
   return result.data
 }
 
+/** An id in a JSON body (`{ projectId }`) as a UUID. Missing or malformed → 404, like `requireId`. */
+export function requireBodyId(body: unknown, key: string): string {
+  const value = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[key] : undefined
+  const result = idParam.safeParse(value)
+  if (!result.success) throw new HttpError(404, 'Not found.')
+  return result.data
+}
+
 /** Reads a JSON body; anything that isn't valid JSON is a 400. */
 export async function readJson(req: Request): Promise<unknown> {
   try {
