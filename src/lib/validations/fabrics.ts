@@ -3,7 +3,7 @@ import { isDateStr } from '../dates.js'
 import { isWholeNumber, MAX_QTY, parseQty, roundQty } from '../fractions.js'
 
 const CATEGORY_NAME_MAX = 40
-const CATEGORIES_PER_FABRIC = 20
+export const CATEGORIES_PER_FABRIC = 20
 
 /** Trims; empty or missing → null. */
 const optionalText = (max: number, tooLong: string) =>

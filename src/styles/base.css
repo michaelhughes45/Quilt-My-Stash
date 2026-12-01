@@ -67,6 +67,8 @@ a { color: var(--accent); }
 .field textarea { padding: 10px 12px; min-height: 100px; }
 .err { color: var(--bad); font-weight: 700; }
 .field .err { font-size: 16px; }
+/* A problem: red border, thicker so it isn't colour alone (the message under it says what's wrong). */
+.field [aria-invalid='true'] { border-color: var(--bad); border-width: 2px; }
 
 
 /* Panels (prototype .card and .empty) */
@@ -89,6 +91,7 @@ body.has-photo .main > :is(p, h2) {
 
 /* Chips (prototype .chip): categories, and projects with a small icon so they differ by more than colour. */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+ul.chips { list-style: none; margin: 0; padding: 0; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 3px 10px; border-radius: 4px;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { PlusIcon } from '../components/icons'
 import { PageHeading } from '../components/layout/PageHeading'
 import { SortSelect } from '../components/stash/SortSelect'
@@ -15,11 +15,12 @@ import {
   type FabricSort,
   type FabricSortKey,
 } from '../lib/sortFabrics'
+import { stashReturnState } from '../lib/stashReturn'
 import styles from './Stash.module.css'
 
 function AddFabricButton() {
   return (
-    <Link to="/stash/new" className="btn primary">
+    <Link to="/stash/new" state={stashReturnState(useLocation().search)} className="btn primary">
       <PlusIcon /> Add fabric
     </Link>
   )

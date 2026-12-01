@@ -1,6 +1,7 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { fabricFree, fabricKicker, fabricMeta, fabricQty, fabricSummary, fabricTitle } from '../../lib/fabricText'
 import { isPositive } from '../../lib/fractions'
+import { stashReturnState } from '../../lib/stashReturn'
 import type { Fabric } from '../../types/fabrics'
 import { ProjectsIcon } from '../icons'
 import { Swatch } from './Swatch'
@@ -12,9 +13,10 @@ export function StashCard({ fabric }: { fabric: Fabric }) {
   const free = fabricFree(fabric)
   const short = free.label === 'Short by'
   const hasChips = fabric.categories.length > 0 || fabric.projectNames.length > 0
+  const { search } = useLocation()
 
   return (
-    <Link to={`/stash/${fabric.id}`} className={styles.link} aria-label={fabricSummary(fabric)}>
+    <Link to={`/stash/${fabric.id}`} state={stashReturnState(search)} className={styles.link} aria-label={fabricSummary(fabric)}>
       <article className={styles.card}>
         <Swatch fabricId={fabric.id} />
         <div className={styles.body}>

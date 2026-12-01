@@ -64,6 +64,16 @@ describe('api', () => {
     expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' })
   })
 
+  it('DELETE has no body but still says JSON, which the server requires of every write', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { data: { id: 'x' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.delete('/api/fabrics?id=x')
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(init.method).toBe('DELETE')
+    expect(init.body).toBeUndefined()
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' })
+  })
+
   it('no signal becomes a plain ApiError with status 0', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
     const error = await caught(api.get('/api/fabrics'))
