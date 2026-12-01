@@ -1,0 +1,36 @@
+/* Prototype .seg: joined buttons, the chosen one filled green. */
+.seg {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: fit-content;
+  min-width: min(100%, 300px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+
+.seg button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+
+.seg button:focus-visible {
+  outline-offset: -3px;
+}
+
+.seg .on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}

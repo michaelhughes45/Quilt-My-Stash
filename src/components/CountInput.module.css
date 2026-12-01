@@ -1,0 +1,27 @@
+/* Prototype .stepper */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper input {
+  width: 90px;
+  min-height: 52px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stepper button {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}

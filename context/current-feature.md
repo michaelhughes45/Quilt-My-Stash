@@ -1,18 +1,34 @@
-# Current Feature
+# Current Feature: Fabric Form
 
-<!-- Feature name and short description -->
+Add, edit and delete a fabric at `/stash/new` and `/stash/:id`, with the `QtyInput` and `CategoryInput` components.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **Precut or Yardage** as joined plain buttons at the top (`KindToggle`).
+  - Precut: precut type dropdown (`PRECUT_TYPES` from the prototype plus "Something else…" → a text field), whole-number count with − / + buttons.
+  - Yardage: name/description, `QtyInput` (accepts fractions, quick buttons in one row of five: +¼ +½ +¾ +1 Clear; shows the parsed value as "1 ½ yd" under the field; error "Type an amount like 1 1/2 or 0.75").
+- Fabric type (optional, suggestions: cotton, flannel, minky, …), collection, maker, notes. Collection and Maker are one pair, in the same order for precut and yardage.
+- `CategoryInput`: chips with remove buttons; typing autocompletes from her categories (`useCategories`); Enter or "Add" adds a new one, created on save.
+- Date added: native date input, defaults to `localToday()`.
+- Edit only: "Used in" list of projects using this fabric (empty until spec 13), and **Delete** behind a `ConfirmSheet` ("Delete navy flannel? This can't be undone.").
+- Validation with the shared `fabricSchema` through a schema-driven `useForm` hook: field errors under each field (`aria-invalid`, `aria-describedby` only while the error shows); after a failed save, focus moves to the first bad field; server errors as a toast.
+- Save → back to `/stash` keeping its filters and sort; toast "Saved".
+- Files: `src/pages/FabricForm.tsx`, `src/components/QtyInput.tsx`, `src/components/CategoryInput.tsx`, `src/components/stash/KindToggle.tsx` (+ CSS Modules), `src/hooks/useCategories.ts`, `src/hooks/useForm.ts`.
+- Testing: add a precut and a yardage fabric with a new category; edit; delete with the confirm sheet. Bad amounts show the plain error; precut rejects ½. 375px, light and dark, keyboard only. `npm test` and `npm run build` pass.
 
 ## Notes
 
-<!-- Any extra notes -->
+- Matches the prototype's `pageFabric` in `prototype/sewing-stash.html` (layout, copy, `PRECUT_TYPES`, fabric type suggestions, quick buttons).
+- `QtyInput` keeps the text she typed ("1 1/2"), not the number, until save; parse with `parseQty` only (never `parseFloat`).
+- Inputs at least 48px tall. Use `inputmode="text"` with a hint, not `inputmode="decimal"` (no space or slash on that keyboard).
+- Switching kind keeps the shared fields and clears the qty.
+- Mutations through `useMutation` (POST/PUT/DELETE `/api/fabrics`), invalidating `fabrics` and `categories` (query keys from `queryKeys.ts`). The API (spec 09) already handles `categoryNames`, `dateAdded`, limits and field errors (400 `fieldErrors` → show under fields).
+- Keep the Stash URL (`?sort=…`, later filters) when going to the form and back: carry it via router state or `location.search`.
+- Use `modern-web-guidance` before writing forms/datalist/date input markup. Works on Android Chrome and iPhone Safari.
 
 ## History
 

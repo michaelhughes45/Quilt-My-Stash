@@ -1,8 +1,9 @@
 import { useId, type MouseEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { fabricFree, fabricKicker, fabricQty, fabricTitle } from '../../lib/fabricText'
 import { isPositive } from '../../lib/fractions'
 import { FABRIC_SORTS, type FabricSort, type FabricSortKey } from '../../lib/sortFabrics'
+import { stashReturnState } from '../../lib/stashReturn'
 import type { Fabric } from '../../types/fabrics'
 import { ArrowUpIcon, ProjectsIcon } from '../icons'
 import { Swatch } from './Swatch'
@@ -44,16 +45,18 @@ function SortHeader({ column, label, sort, numeric, onSortColumn }: SortHeaderPr
 /** A whole row opens the fabric with a mouse; the fabric's name is the real link for keyboards and screen readers. */
 function useRowClick() {
   const navigate = useNavigate()
+  const { search } = useLocation()
   return (event: MouseEvent<HTMLTableRowElement>, id: string) => {
     if ((event.target as Element).closest('a, button')) return
     if (window.getSelection()?.toString()) return
-    navigate(`/stash/${id}`)
+    navigate(`/stash/${id}`, { state: stashReturnState(search) })
   }
 }
 
 /** The stash as a spreadsheet-style table on wide screens (prototype `table.stash`, eight columns). */
 export function StashTable({ fabrics, sort, onSortColumn }: StashTableProps) {
   const captionId = useId()
+  const returnState = stashReturnState(useLocation().search)
   const onRowClick = useRowClick()
   const header = { sort, onSortColumn }
 
@@ -87,7 +90,7 @@ export function StashTable({ fabrics, sort, onSortColumn }: StashTableProps) {
                   <Swatch fabricId={f.id} size="row" />
                 </td>
                 <td>
-                  <Link to={`/stash/${f.id}`} className={styles.name}>
+                  <Link to={`/stash/${f.id}`} state={returnState} className={styles.name}>
                     {fabricTitle(f)}
                   </Link>
                   <small>{fabricKicker(f)}</small>

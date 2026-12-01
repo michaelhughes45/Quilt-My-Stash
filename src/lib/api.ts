@@ -52,10 +52,9 @@ function signedOut() {
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } }
-  if (body !== undefined) {
-    init.headers = { ...init.headers, 'Content-Type': 'application/json' }
-    init.body = JSON.stringify(body)
-  }
+  // Every write says JSON, even a DELETE with no body: the API refuses writes without it (cross-site check).
+  if (method !== 'GET') init.headers = { ...init.headers, 'Content-Type': 'application/json' }
+  if (body !== undefined) init.body = JSON.stringify(body)
   let res: Response
   try {
     res = await fetch(path, init)

@@ -1,0 +1,70 @@
+/* Prototype .back, on a pill so it reads over the quilt photo. */
+.back {
+  display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: 10px;
+  padding: 0 14px 0 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Prototype .form.formcard */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 720px;
+  width: 100%;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+@media (max-width: 400px) {
+  .form {
+    padding: 16px;
+  }
+}
+
+.grid2 {
+  display: grid;
+  gap: 18px;
+}
+
+@media (min-width: 620px) {
+  .grid2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.save {
+  flex: 1;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
