@@ -1,18 +1,41 @@
-# Current Feature
+# Current Feature: Stash Search and Filters
 
-<!-- Feature name and short description -->
+The shared `FilterBar` and pure filter/sort functions for the stash: text search, a "Sort and filter" sheet, sort, and removable chips, all kept in the URL. Projects reuse it in spec 14.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- `src/lib/filters.ts` (pure, unit-tested):
+  - `filterFabrics(fabrics, filters)`: text search across name, precut type, collection, maker, categories and notes (case-insensitive, every word must match).
+  - Filters: kind, precut type, categories (any of), maker, qty ≥ / ≤ (fractions through `parseQty`), how much (Any / Has some free / Short, one choice), used in a project / not used, date added from–to. "Short" = spoken for > qty (never "over-committed" in the UI).
+  - `sortFabrics` moves here from `src/lib/sortFabrics.ts` (spec 10).
+  - `fabricFiltersFromParams(URLSearchParams)` / `toParams(filters)`; bad values dropped, never thrown.
+- `src/hooks/useUrlFilters.ts`: `replace` the history entry while typing in search; push for filter and sort changes so Back steps through them.
+- `FilterBar` (generic, fields passed in, so Projects can reuse it): search box (debounced ~200 ms) and a "Filters" button with a count on **one row** (no wrapping on phones); the sort select joins the row from 620px. `FilterChips`: a chip per active filter with a remove button, and "Clear all".
+- `StashFilterSheet` titled "Sort and filter": Sort by (with a reverse-order button), Kind, Category (multi-select from her categories), then precut type, maker, how much, projects, qty and dates inside a `<details>` "More filters" that starts open when any of them is set. Toggle chips at least 44px tall. "Show N fabrics" and "Clear" at the bottom.
+- Results count ("12 fabrics"); filtered-empty state "No fabric matches." with "Clear filters".
+- `filters.test.ts` covers the `PLAN.md` cases: category filter, kind filter, qty ≥ 1 ½, a text search that matches a category, sort by date added.
+- Browser: filters persist on reload and through the fabric form and back; chips remove one filter; 375px and 1280px, light and dark.
+- `npm test`, `npm run lint`, `npm run build` pass.
 
 ## Notes
 
-<!-- Any extra notes -->
+- Prototype reference: `prototype/sewing-stash.html` → `pageStash()` (line ~955), `filteredFabrics()` (~970) and `stashFilterSheet()` (~1044); `projFilterSheet()` (~1155) shows what Projects will need from the shared `FilterBar` in spec 14.
+- Files: `src/lib/filters.ts` (+ test), `src/hooks/useUrlFilters.ts`, `src/components/FilterBar.tsx`, `src/components/stash/StashFilterSheet.tsx`, `src/components/FilterChips.tsx` (+ CSS Modules), `src/pages/Stash.tsx`.
+- Existing pieces to build on: `src/lib/sortFabrics.ts` (`readFabricSort` / `writeFabricSort` keep other params and drop the default; headers push history), `SortSelect` (shown from 620px; phones get sort only in this sheet), `Sheet` (native `<dialog>`, `data-autofocus`), `stashReturn.ts` (the stash's query string travels to the fabric form and back; it must now carry the filters too), `fabricText.ts`, `useCategories`.
+- Spoken-for is 0 for every fabric until spec 13 (`fabric_summary`), so "Short", "Has some free" and "used in a project" can only be checked in the browser with faked data, as in spec 10.
+- Use the `modern-web-guidance` skill before writing the sheet, `<details>`, search input and chips.
+- **Decisions made while building:**
+  - URL names: `q`, `kind`, `type`, `cat` (repeated, category **names** so the URL reads plainly; matched in any capitals), `maker`, `min`, `max`, `amount=free|short`, `used=yes|no`, `from`, `to`; `sort` / `dir` unchanged. Name: `fabricFiltersToParams(filters, base)` (keeps the sort) rather than a bare `toParams`.
+  - Search also looks at fabric type (like the prototype), so "flannel" finds flannel yardage.
+  - Search history: the first letter adds a history entry, later typing replaces it, so Back returns to the unsearched list in one step (replacing from the first letter made Back leave the stash).
+  - "Clear all", "Clear filters" and the sheet's Clear also clear the search and keep the sort (prototype `stashClear`).
+  - Qty and date filters aren't in the prototype's sheet: added under "More filters" as "How much you have" (At least / At most side by side, applied on leaving the box or Enter, "Type a number, like 2 or 1 1/2." when unreadable) and "Date added" (From / To, side by side from 420px).
+  - Heading count is "3 of 11 fabrics" while filtered (prototype); a hidden status says "Showing 3 of 11 fabrics."
+  - Placeholder shortened to "Search fabric" (the prototype's "Search your fabric" was cut off at 375px).
 
 ## History
 

@@ -1,0 +1,36 @@
+.list {
+  align-items: center;
+}
+
+/* Prototype .chip.x, as a 44px tap target. */
+.remove {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Prototype .linkbtn, tall enough to tap. */
+.clear {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Loose over the quilt photo: give the link a solid pill so it stays readable. */
+:global(body.has-photo) .clear {
+  background: var(--surface);
+  border-radius: var(--r);
+  padding: 0 12px;
+}

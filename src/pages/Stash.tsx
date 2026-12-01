@@ -1,21 +1,35 @@
 import { useMemo, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import { FilterBar } from '../components/FilterBar'
 import { PlusIcon } from '../components/icons'
 import { PageHeading } from '../components/layout/PageHeading'
 import { SortSelect } from '../components/stash/SortSelect'
 import { StashCard } from '../components/stash/StashCard'
+import { StashFilterSheet } from '../components/stash/StashFilterSheet'
 import { StashTable } from '../components/stash/StashTable'
+import { useCategories } from '../hooks/useCategories'
 import { useFabrics } from '../hooks/useFabrics'
+import { useUrlFilters } from '../hooks/useUrlFilters'
+import { PRECUT_TYPES } from '../lib/fabricOptions'
 import {
+  distinctValues,
   FABRIC_SORTS,
+  fabricFilterChips,
+  fabricFiltersFromParams,
+  fabricFiltersToParams,
+  filterFabrics,
   nextSortForColumn,
+  NO_FABRIC_FILTERS,
   readFabricSort,
+  removeFabricChip,
   sortFabrics,
   writeFabricSort,
+  type FabricFilters,
   type FabricSort,
   type FabricSortKey,
-} from '../lib/sortFabrics'
+} from '../lib/filters'
 import { stashReturnState } from '../lib/stashReturn'
+import type { Fabric } from '../types/fabrics'
 import styles from './Stash.module.css'
 
 function AddFabricButton() {
@@ -40,14 +54,35 @@ function sortWords({ sort, dir }: FabricSort): string {
   return `Sorted by ${FABRIC_SORTS[sort]}, ${ORDER_WORDS[kind][dir]}.`
 }
 
-/** `/stash`: every fabric as cards on phones and a sortable table on wide screens (prototype `pageStash`). */
+const isFiltered = (f: FabricFilters) => fabricFilterChips(f).length > 0 || f.q.trim() !== ''
+
+/** Choices for the sheet's dropdowns and category chips, from what is in her stash. */
+function useSheetLists(fabrics: Fabric[] | undefined) {
+  const { data: categories } = useCategories()
+  return useMemo(() => {
+    const list = fabrics ?? []
+    return {
+      categories: distinctValues(categories ?? [], (c) => c.name),
+      precutTypes: distinctValues([...PRECUT_TYPES, ...list.map((f) => f.precutType)], (t) => t),
+      makers: distinctValues(list, (f) => f.maker),
+    }
+  }, [fabrics, categories])
+}
+
+/** `/stash`: search, filters and every fabric as cards on phones and a sortable table on wide screens (prototype `pageStash`). */
 export default function Stash() {
   const { data: fabrics, isPending, isError, error, refetch, isFetching } = useFabrics()
-  const [params, setParams] = useSearchParams()
+  const { params, setParams, filters, setFilters } = useUrlFilters(fabricFiltersFromParams, fabricFiltersToParams)
   const [announcement, setAnnouncement] = useState('')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const lists = useSheetLists(fabrics)
   const sort = readFabricSort(params)
   const { sort: sortKey, dir } = sort
-  const sorted = useMemo(() => (fabrics ? sortFabrics(fabrics, { sort: sortKey, dir }) : []), [fabrics, sortKey, dir])
+  const matching = useMemo(() => (fabrics ? filterFabrics(fabrics, filters) : []), [fabrics, filters])
+  const shown = useMemo(() => sortFabrics(matching, { sort: sortKey, dir }), [matching, sortKey, dir])
+  const chips = useMemo(() => fabricFilterChips(filters), [filters])
+  const filtered = isFiltered(filters)
+  const total = fabrics?.length ?? 0
 
   function changeSort(next: FabricSort) {
     // A new history entry, so the back button goes to the order she had before.
@@ -56,8 +91,31 @@ export default function Stash() {
   }
   const sortByColumn = (column: FabricSortKey) => changeSort(nextSortForColumn(sort, column))
 
+  function announceCount(next: FabricFilters) {
+    const n = fabrics ? filterFabrics(fabrics, next).length : 0
+    setAnnouncement(isFiltered(next) ? `Showing ${n} of ${countWords(total)}.` : `Showing all ${countWords(total)}.`)
+  }
+
+  function changeFilters(next: FabricFilters) {
+    setFilters(next)
+    announceCount(next)
+  }
+
+  function search(q: string) {
+    // Starting a search adds a history entry, so Back returns to the list without it. Typing more
+    // replaces that entry, so Back doesn't step through every letter.
+    setFilters((current) => ({ ...current, q }), { replace: filters.q.trim() !== '' })
+    announceCount({ ...filters, q })
+  }
+
+  const clearAll = () => changeFilters(NO_FABRIC_FILTERS)
+
   const heading = (
-    <PageHeading title="My stash" sub={fabrics?.length ? countWords(fabrics.length) : undefined} actions={<AddFabricButton />} />
+    <PageHeading
+      title="My stash"
+      sub={total ? (filtered ? `${shown.length.toLocaleString('en-US')} of ${countWords(total)}` : countWords(total)) : undefined}
+      actions={<AddFabricButton />}
+    />
   )
 
   if (isPending)
@@ -100,22 +158,54 @@ export default function Stash() {
   return (
     <>
       {heading}
-      <div className={styles.toolbar}>
-        <SortSelect sort={sort} onChange={changeSort} />
-      </div>
+      <FilterBar
+        search={filters.q}
+        onSearch={search}
+        searchLabel="Search fabric, collection, maker or category"
+        searchPlaceholder="Search fabric"
+        filterCount={chips.length}
+        onOpenFilters={() => setSheetOpen(true)}
+        sort={<SortSelect sort={sort} onChange={changeSort} />}
+        chips={chips}
+        onRemoveChip={(id) => changeFilters(removeFabricChip(filters, id))}
+        onClearAll={clearAll}
+      />
       <p className="visually-hidden" role="status">
         {announcement}
       </p>
-      <ul className={styles.cards}>
-        {sorted.map((f) => (
-          <li key={f.id}>
-            <StashCard fabric={f} />
-          </li>
-        ))}
-      </ul>
-      <div className={styles.table}>
-        <StashTable fabrics={sorted} sort={sort} onSortColumn={sortByColumn} />
-      </div>
+      {shown.length ? (
+        <>
+          <ul className={styles.cards}>
+            {shown.map((f) => (
+              <li key={f.id}>
+                <StashCard fabric={f} />
+              </li>
+            ))}
+          </ul>
+          <div className={styles.table}>
+            <StashTable fabrics={shown} sort={sort} onSortColumn={sortByColumn} />
+          </div>
+        </>
+      ) : (
+        <div className="empty">
+          <h2>No fabric matches.</h2>
+          <p className="muted">Try a different search or clear the filters.</p>
+          <button type="button" className="btn" onClick={clearAll}>
+            Clear filters
+          </button>
+        </div>
+      )}
+      <StashFilterSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        filters={filters}
+        onChange={changeFilters}
+        sort={sort}
+        onSortChange={changeSort}
+        onClear={clearAll}
+        resultCount={matching.length}
+        {...lists}
+      />
     </>
   )
 }

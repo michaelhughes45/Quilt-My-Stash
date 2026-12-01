@@ -1,15 +1,3 @@
-/* On phones the sort moves into the Filters sheet (spec 12), so the first card shows without scrolling. */
-.toolbar {
-  display: none;
-  justify-content: flex-end;
-}
-
-@media (min-width: 620px) {
-  .toolbar {
-    display: flex;
-  }
-}
-
 /* Cards on phones and tablets, the table from 900px (prototype .fcards / .stash-table-wrap). */
 .cards {
   display: grid;
