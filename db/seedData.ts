@@ -32,6 +32,8 @@ export interface SeedProject {
   /** "Last updated", so the cards sort like the prototype's. */
   updated: string
   components: { component: string; qtyNeeded: number | null; allocations: SeedAllocation[] }[]
+  /** The prototype's sample notes, with the day each was written. */
+  notes: { body: string; created: string }[]
 }
 
 const item = (component: string, qtyNeeded: number | null, ...allocations: SeedAllocation[]) => ({ component, qtyNeeded, allocations })
@@ -52,6 +54,10 @@ export const SEED_PROJECTS: SeedProject[] = [
       item('binding', 0.5),
       item('batting', 2, { fabric: 'f10', qty: 2 }),
     ],
+    notes: [
+      { body: 'Ohio Star pattern from the guild book. 30 blocks, 5 across and 6 down.', created: '2026-09-14' },
+      { body: 'The grey dots are a little short for the backing. Maybe piece in a strip of leftover charms?', created: '2026-10-02' },
+    ],
   },
   {
     name: 'Baby Bear Quilt', type: 'quilt', status: 'in_progress', finishedSize: '40" x 40"', blockSize: '8"',
@@ -64,6 +70,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       item('binding', 0.5, { fabric: 'f5', qty: 0.5 }),
       item('batting', 1.5),
     ],
+    notes: [{ body: 'For the new baby in March. Keep it soft, minky on the back.', created: '2026-10-28' }],
   },
   {
     name: 'Fourth of July Table Runner', type: 'runner', status: 'planned', finishedSize: '16" x 48"', blockSize: '8"',
@@ -74,6 +81,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       item('binding', 0.5, { fabric: 'f7', qty: 0.5 }),
       item('batting', 0.75, { fabric: 'f10', qty: 0.75 }),
     ],
+    notes: [],
   },
   {
     name: 'Christmas Pillow', type: 'pillow', status: 'planned', finishedSize: '18" x 18"', blockSize: null,
@@ -83,6 +91,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       item('backing', 0.5, { fabric: 'f7', qty: 0.5 }),
       item('batting', 0.5),
     ],
+    notes: [{ body: 'Gift for the neighbors. Envelope back.', created: '2026-11-02' }],
   },
   {
     name: "Grandkids' Flannel Quilt", type: 'quilt', status: 'finished', finishedSize: '50" x 60"', blockSize: '10"',
@@ -93,6 +102,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       item('binding', 0.5, { snapshot: 'Red gingham', qty: 0.5 }),
       item('batting', 2, { snapshot: 'Warm & Natural batting', qty: 2 }),
     ],
+    notes: [{ body: 'Gave it to them at the lake. Washed up beautifully.', created: '2026-08-24' }],
   },
   {
     name: 'Farmers Market Tote', type: 'bag', status: 'finished', finishedSize: '15" x 16" x 4"', blockSize: null,
@@ -104,5 +114,6 @@ export const SEED_PROJECTS: SeedProject[] = [
       item('batting', 0.5, { snapshot: 'Warm & Natural batting', qty: 0.5 }),
       item('zipper', null),
     ],
+    notes: [],
   },
 ]

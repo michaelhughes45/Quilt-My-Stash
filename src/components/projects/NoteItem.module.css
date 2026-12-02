@@ -1,0 +1,89 @@
+/* Prototype .note: a panel with the date over the words. The whole note is the button that opens it. */
+.note,
+.editing {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--fg);
+  text-align: start;
+}
+
+.note {
+  min-height: 48px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.note:hover {
+  border-color: var(--accent);
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.date svg {
+  width: 16px;
+  height: 16px;
+  margin-inline-start: auto;
+  flex: none;
+}
+
+/* Plain text: her line breaks kept, long words wrapped. */
+.body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editing {
+  gap: 10px;
+  /* Room for the header above and the bottom nav below when it scrolls into view. */
+  scroll-margin-block: 80px calc(110px + env(safe-area-inset-bottom, 0px));
+}
+
+.label {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Grows with what she types where the browser can (field-sizing); a fixed, resizable box elsewhere. */
+.box {
+  width: 100%;
+  min-height: 110px;
+  max-height: 60vh;
+  field-sizing: content;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.box[aria-invalid='true'] {
+  border-color: var(--bad);
+  border-width: 2px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Delete sits apart from Save and Cancel, on the far side. */
+.delete {
+  margin-inline-start: auto;
+}

@@ -1,0 +1,22 @@
+/* "We couldn't load the notes." with Try again under it. */
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--fg);
+}
+
+/* The note in the delete sheet, so she can see which one goes: plain text, a few lines at most. */
+.quote {
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}

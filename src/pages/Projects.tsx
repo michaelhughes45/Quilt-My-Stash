@@ -134,7 +134,7 @@ export default function Projects() {
         <FilterBar
           search={filters.q}
           onSearch={search}
-          searchLabel="Search projects or the fabric in them"
+          searchLabel="Search projects, notes or fabric"
           searchPlaceholder="Search projects"
           filterCount={chips.length}
           onOpenFilters={() => setSheetOpen(true)}

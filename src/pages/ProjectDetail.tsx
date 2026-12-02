@@ -9,6 +9,7 @@ import { EditItems } from '../components/projects/EditItems'
 import { FinishedSheet } from '../components/projects/FinishedSheet'
 import { FinishSheet } from '../components/projects/FinishSheet'
 import { InfoSheet } from '../components/projects/InfoSheet'
+import { NotesList } from '../components/projects/NotesList'
 import { ProjectInfo } from '../components/projects/ProjectInfo'
 import itemStyles from '../components/projects/ProjectItems.module.css'
 import { StillNeededList } from '../components/projects/StillNeededList'
@@ -245,12 +246,7 @@ function ProjectPage({ project: p }: { project: Detail }) {
             </div>
             <p className={itemStyles.later}>Adding photos is coming soon.</p>
           </section>
-          <section className={itemStyles.section} aria-labelledby="notes">
-            <div className={itemStyles.head}>
-              <h2 id="notes">Notes</h2>
-            </div>
-            <p className={itemStyles.later}>Notes are coming soon.</p>
-          </section>
+          <NotesList projectId={p.id} />
         </div>
       </div>
 

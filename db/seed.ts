@@ -79,6 +79,13 @@ async function seedProject(db: Db, userId: string, sample: SeedProject, fabricId
       where id = $1`,
     [project.id, sample.status, sample.dateStarted, sample.dateFinished, sample.updated],
   )
+  for (const note of sample.notes) {
+    await db(
+      `insert into project_notes (project_id, body, created_at, updated_at)
+       values ($1, $2, $3::date + time '12:00', $3::date + time '12:00')`,
+      [project.id, note.body, note.created],
+    )
+  }
 }
 
 async function main(): Promise<void> {

@@ -46,6 +46,8 @@ export interface Project {
   progress: { covered: number; total: number }
   /** Items not yet covered ("Backing", "Binding"). */
   stillNeedLabels: string[]
+  /** Every note's text, newest first, so the Projects search can find words in notes. */
+  noteText: string
   createdAt: string
   updatedAt: string
 }

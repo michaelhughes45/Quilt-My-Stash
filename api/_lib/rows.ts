@@ -2,6 +2,7 @@ import { qtyEquals, roundQty } from '../../src/lib/fractions.js'
 import type { ComponentKey, ProjectType } from '../../src/lib/projectTypes.js'
 import { projectProgress, stillNeedLabels } from '../../src/lib/stash.js'
 import type { Category, CategoryRef, Fabric, FabricKind, QtyUnit } from '../../src/types/fabrics.js'
+import type { Note } from '../../src/types/notes.js'
 import type { Allocation, Project, ProjectComponent, ProjectStatus } from '../../src/types/projects.js'
 
 /**
@@ -112,6 +113,8 @@ export interface ProjectRow {
   created_at: Date | string
   updated_at: Date | string
   components: ComponentRow[] | null
+  /** Every note's text, newest first, for the Projects search. */
+  note_text?: string | null
 }
 
 function toAllocation(row: AllocationRow): Allocation {
@@ -151,6 +154,25 @@ export function toProject(row: ProjectRow): Project {
     components,
     progress: projectProgress(components),
     stillNeedLabels: stillNeedLabels(components),
+    noteText: row.note_text ?? '',
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  }
+}
+
+export interface NoteRow {
+  id: string
+  project_id: string
+  body: string
+  created_at: Date | string
+  updated_at: Date | string
+}
+
+export function toNote(row: NoteRow): Note {
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    body: row.body,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   }
