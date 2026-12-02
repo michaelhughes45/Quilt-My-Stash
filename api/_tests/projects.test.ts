@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiRequest, fake, MOM, readBody } from './helpers.js'
-import { F1, happyDb, P1, projectRow, SQL } from './projectFixtures.js'
+import { A1, F1, happyDb, P1, projectRow, SQL } from './projectFixtures.js'
 
 vi.mock('../_lib/env.js', async () => (await import('./helpers.js')).mockEnvModule())
 vi.mock('../_lib/auth.js', async () => (await import('./helpers.js')).mockAuthModule())
@@ -199,5 +199,127 @@ describe('DELETE', () => {
   it('another user’s project → 404', async () => {
     fake.on(SQL.deleteProject, [])
     expect((await send(`/api/projects?id=${P1}`, { method: 'DELETE', body: {} })).status).toBe(404)
+  })
+})
+
+describe('POST ?action=finish', () => {
+  const FIN = {
+    lockFabrics: /from fabrics where user_id = \$1 and id = any/,
+    others: /p\.id <> \$3/,
+    deduct: /update allocations a set qty_deducted/,
+    fabricQty: /update fabrics f set qty/,
+    removeOthers: /delete from allocations where id = any/,
+    trimOthers: /update allocations set qty = qty_deducted/,
+    deleteFabrics: /delete from fabrics where id = any/,
+    touchOthers: /update projects set updated_at = now\(\) where id = any/,
+    markFinished: /update projects set status = 'finished'/,
+  }
+  const OTHER_ALLOC = '77777777-7777-4777-8777-777777777777'
+  const P2 = '88888888-8888-4888-8888-888888888888'
+  const finish = (body: unknown = { today: TODAY }, id = P1) =>
+    send(`/api/projects?id=${id}&action=finish`, { method: 'POST', body })
+
+  beforeEach(() => {
+    fake.on(SQL.lockProjectForEdit, [{ status: 'in_progress', date_started: '2026-09-14', date_finished: null }])
+    // F1: 2 Charm Packs, all set aside for this project → used up. Also on P2's backing.
+    fake.on(FIN.lockFabrics, [
+      { id: F1, kind: 'precut', precut_type: 'Charm Pack', name: null, fabric_type: null, collection: 'Laguna Sunrise', maker: null, qty: '2.000' },
+    ])
+    fake.on(FIN.others, [{ id: OTHER_ALLOC, fabric_id: F1, project_id: P2, project_name: 'Table Runner', component: 'backing', label: null }])
+    for (const pattern of [FIN.deduct, FIN.fabricQty, FIN.removeOthers, FIN.trimOthers, FIN.deleteFabrics, FIN.touchOthers, FIN.markFinished]) fake.on(pattern, [])
+  })
+
+  it('takes the fabric out, deletes what’s used up, frees other projects and reports it', async () => {
+    const res = await finish()
+    expect(res.status).toBe(200)
+    const data = (await readBody(res)).data as { project: { id: string }; report: unknown[] }
+    expect(data.project.id).toBe(P1)
+    expect(data.report).toEqual([
+      { tone: 'gone', text: "Used 2 packs of Charm Pack – Laguna Sunrise. All used up, so it's off your stash." },
+      { tone: 'moved', text: 'Charm Pack – Laguna Sunrise was also set aside for Table Runner (backing). That item is back on Still needed.' },
+    ])
+    expect(fake.callsTo(SQL.lockProjectForEdit)[0].params).toEqual([P1, MOM])
+    expect(fake.callsTo(SQL.lockProjectForEdit)[0].text).toMatch(/for update/)
+    expect(fake.callsTo(FIN.lockFabrics)[0].params).toEqual([MOM, [F1]])
+    expect(fake.callsTo(FIN.lockFabrics)[0].text).toMatch(/for update/)
+    expect(fake.callsTo(FIN.others)[0].params).toEqual([[F1], MOM, P1])
+    expect(fake.callsTo(FIN.deduct)[0].params).toEqual([[A1], [2], ['Charm Pack · Laguna Sunrise']])
+    expect(fake.callsTo(FIN.fabricQty)).toHaveLength(0)
+    expect(fake.callsTo(FIN.removeOthers)[0].params).toEqual([[OTHER_ALLOC]])
+    expect(fake.callsTo(FIN.removeOthers)[0].text).toMatch(/qty_deducted is null/)
+    // A row an earlier finish took part of keeps only what was used.
+    expect(fake.callsTo(FIN.trimOthers)[0].params).toEqual([[OTHER_ALLOC]])
+    // Other projects' rows count while some of them hasn't been taken out yet.
+    expect(fake.callsTo(FIN.others)[0].text).toMatch(/a\.qty > coalesce\(a\.qty_deducted, 0\)/)
+    expect(fake.callsTo(FIN.deleteFabrics)[0].params).toEqual([[F1], MOM])
+    expect(fake.callsTo(FIN.touchOthers)[0].params).toEqual([[P2], MOM])
+    expect(fake.callsTo(FIN.markFinished)[0].params).toEqual([P1, MOM, '2026-09-14', TODAY])
+  })
+
+  it('removes other projects’ allocations before deleting the fabric', async () => {
+    await finish()
+    const order = fake.calls.map((c) => c.text)
+    expect(order.findIndex((t) => FIN.removeOthers.test(t))).toBeLessThan(order.findIndex((t) => FIN.deleteFabrics.test(t)))
+  })
+
+  it('fabric with some left is updated, not deleted, and other projects keep theirs', async () => {
+    fake.on(FIN.lockFabrics, [
+      { id: F1, kind: 'precut', precut_type: 'Charm Pack', name: null, fabric_type: null, collection: 'Laguna Sunrise', maker: null, qty: '5.000' },
+    ])
+    const res = await finish()
+    expect((await readBody(res)).data).toMatchObject({ report: [{ tone: 'used', text: 'Used 2 packs of Charm Pack – Laguna Sunrise. 3 packs left.' }] })
+    expect(fake.callsTo(FIN.fabricQty)[0].params).toEqual([[F1], [3], MOM])
+    expect(fake.callsTo(FIN.others)).toHaveLength(0)
+    expect(fake.callsTo(FIN.deleteFabrics)).toHaveLength(0)
+    expect(fake.callsTo(FIN.removeOthers)).toHaveLength(0)
+  })
+
+  it('a never-started project is started and finished today', async () => {
+    fake.on(SQL.lockProjectForEdit, [{ status: 'planned', date_started: null, date_finished: null }])
+    await finish()
+    expect(fake.callsTo(FIN.markFinished)[0].params).toEqual([P1, MOM, TODAY, TODAY])
+  })
+
+  it('nothing set aside: only the status changes', async () => {
+    fake.on(SQL.selectProject, [projectRow({ components: [] })])
+    const res = await finish()
+    expect((await readBody(res)).data).toMatchObject({ report: [] })
+    expect(fake.callsTo(FIN.lockFabrics)).toHaveLength(0)
+    expect(fake.callsTo(FIN.deduct)).toHaveLength(0)
+    expect(fake.callsTo(FIN.markFinished)).toHaveLength(1)
+  })
+
+  it('already finished → 409 and the stash is not touched (a double tap)', async () => {
+    fake.on(SQL.lockProjectForEdit, [{ status: 'finished', date_started: '2026-09-14', date_finished: TODAY }])
+    const res = await finish()
+    expect(res.status).toBe(409)
+    expect((await readBody(res)).error).toBe('This project is already finished.')
+    expect(fake.callsTo(FIN.lockFabrics)).toHaveLength(0)
+    expect(fake.callsTo(FIN.deduct)).toHaveLength(0)
+    expect(fake.callsTo(FIN.markFinished)).toHaveLength(0)
+  })
+
+  it('another user’s project → 404', async () => {
+    fake.on(SQL.lockProjectForEdit, [])
+    expect((await finish()).status).toBe(404)
+    expect(fake.callsTo(FIN.deduct)).toHaveLength(0)
+  })
+
+  it('needs today, as a real date', async () => {
+    expect((await finish({})).status).toBe(400)
+    expect((await finish({ today: '2026-02-30' })).status).toBe(400)
+    expect(fake.calls).toHaveLength(0)
+  })
+
+  it('a bad id → 404; an unknown action → 404; both with no database work', async () => {
+    expect((await finish({ today: TODAY }, 'p1')).status).toBe(404)
+    expect((await send(`/api/projects?id=${P1}&action=explode`, { method: 'POST', body: { today: TODAY } })).status).toBe(404)
+    expect(fake.calls).toHaveLength(0)
+  })
+
+  it('signed out → 401; from another site → 403', async () => {
+    expect((await send(`/api/projects?id=${P1}&action=finish`, { method: 'POST', user: null, body: { today: TODAY } })).status).toBe(401)
+    expect((await send(`/api/projects?id=${P1}&action=finish`, { method: 'POST', origin: 'https://evil.example', body: { today: TODAY } })).status).toBe(403)
+    expect(fake.calls).toHaveLength(0)
   })
 })

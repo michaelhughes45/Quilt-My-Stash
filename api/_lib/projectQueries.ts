@@ -1,13 +1,14 @@
 import { isWholeNumber, MAX_QTY } from '../../src/lib/fractions.js'
 import { LIMITS, limitMessage } from '../../src/lib/limits.js'
-import { applyProjectEdit, finishedBeforeStarted, type ProjectDates } from '../../src/lib/projectDates.js'
+import { planFinish, type FinishFabric, type OtherAllocation } from '../../src/lib/finish.js'
+import { applyProjectEdit, applyStatusChange, finishedBeforeStarted, type ProjectDates } from '../../src/lib/projectDates.js'
 import { componentRule, COMPONENTS, isRepeatable, PROJECT_TYPES, type ComponentKey, type ProjectType } from '../../src/lib/projectTypes.js'
 import type { ComponentInput, ComponentUpdate, ProjectCreateInput, ProjectUpdateInput } from '../../src/lib/validations/projects.js'
-import type { Project, ProjectDetail, ProjectStatus } from '../../src/types/projects.js'
+import type { FinishResult, Project, ProjectDetail, ProjectStatus } from '../../src/types/projects.js'
 import { isForeignKeyViolation, isUniqueViolation, type Db } from './db.js'
 import { listFabricsByIds } from './fabricQueries.js'
 import { HttpError } from './http.js'
-import { toProject, type ProjectRow } from './rows.js'
+import { toProject, toQty, type ProjectRow } from './rows.js'
 
 // Every query is scoped by the session's user id, never one from the request. Items and
 // fabric assignments are owned through their project: each lookup joins projects and checks user_id.
@@ -295,4 +296,141 @@ export async function deleteAllocation(db: Db, userId: string, id: string): Prom
   await db('delete from allocations where id = $1', [id])
   await touch(db, row.project_id)
   return getProject(db, userId, row.project_id)
+}
+
+interface FabricLockRow {
+  id: string
+  kind: FinishFabric['kind']
+  precut_type: string | null
+  name: string | null
+  fabric_type: string | null
+  collection: string | null
+  maker: string | null
+  qty: string | number
+}
+
+/** Her fabrics used by the project, locked (in id order) so nothing else changes them until Finish is done. */
+async function lockFabrics(db: Db, userId: string, ids: string[]): Promise<FinishFabric[]> {
+  if (ids.length === 0) return []
+  const rows = await db<FabricLockRow>(
+    `select id, kind, precut_type, name, fabric_type, collection, maker, qty
+       from fabrics where user_id = $1 and id = any($2::uuid[])
+      order by id
+        for update`,
+    [userId, ids],
+  )
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    precutType: r.precut_type,
+    name: r.name,
+    fabricType: r.fabric_type,
+    collection: r.collection,
+    maker: r.maker,
+    qty: toQty(r.qty),
+  }))
+}
+
+interface OtherAllocationRow {
+  id: string
+  fabric_id: string
+  project_id: string
+  project_name: string
+  component: ComponentKey
+  label: string | null
+}
+
+/** Fabric set aside, and not yet taken out, on her other unfinished projects (including what was added onto a row an earlier finish took from). */
+async function otherAllocations(db: Db, userId: string, projectId: string, fabricIds: string[]): Promise<OtherAllocation[]> {
+  if (fabricIds.length === 0) return []
+  const rows = await db<OtherAllocationRow>(
+    `select a.id, a.fabric_id, p.id as project_id, p.name as project_name, c.component, c.label
+       from allocations a
+       join project_components c on c.id = a.component_id
+       join projects p on p.id = c.project_id
+      where a.fabric_id = any($1::uuid[]) and p.user_id = $2 and p.id <> $3
+        and p.status <> 'finished' and a.qty > coalesce(a.qty_deducted, 0)
+      order by p.name, c.sort_order, a.created_at, a.id`,
+    [fabricIds, userId, projectId],
+  )
+  return rows.map((r) => ({
+    id: r.id,
+    fabricId: r.fabric_id,
+    projectId: r.project_id,
+    projectName: r.project_name,
+    component: r.component,
+    label: r.label,
+  }))
+}
+
+/** Saves the plan: amounts taken and names on the allocations, new fabric amounts, and the deletes. */
+async function applyFinishPlan(db: Db, userId: string, plan: ReturnType<typeof planFinish>) {
+  if (plan.steps.length > 0) {
+    await db(
+      `update allocations a set qty_deducted = x.qty, fabric_snapshot = x.snapshot
+         from unnest($1::uuid[], $2::numeric[], $3::text[]) as x(id, qty, snapshot)
+        where a.id = x.id`,
+      [plan.steps.map((s) => s.allocationId), plan.steps.map((s) => s.qtyDeducted), plan.steps.map((s) => s.snapshot)],
+    )
+  }
+  if (plan.fabricUpdates.length > 0) {
+    await db(
+      `update fabrics f set qty = x.qty, updated_at = now()
+         from unnest($1::uuid[], $2::numeric[]) as x(id, qty)
+        where f.id = x.id and f.user_id = $3`,
+      [plan.fabricUpdates.map((f) => f.id), plan.fabricUpdates.map((f) => f.qty), userId],
+    )
+  }
+  if (plan.removeAllocations.length > 0) {
+    const ids = plan.removeAllocations.map((a) => a.id)
+    await db('delete from allocations where id = any($1::uuid[]) and qty_deducted is null', [ids])
+    // Partly deducted (moved back to in progress, then more set aside): keep what was used, drop the rest.
+    await db('update allocations set qty = qty_deducted where id = any($1::uuid[]) and qty_deducted is not null', [ids])
+  }
+  if (plan.deleteFabricIds.length > 0) {
+    // allocations.fabric_id is ON DELETE SET NULL: the finished project keeps its rows and their names.
+    await db('delete from fabrics where id = any($1::uuid[]) and user_id = $2', [plan.deleteFabricIds, userId])
+  }
+  if (plan.touchProjectIds.length > 0) {
+    await db('update projects set updated_at = now() where id = any($1::uuid[]) and user_id = $2', [plan.touchProjectIds, userId])
+  }
+}
+
+/**
+ * Finish project (PLAN.md "Spoken-for vs. stash deduction"): takes the fabric set aside out of the
+ * stash (`planFinish`), saves what was taken and the fabric's name on each allocation, deletes
+ * used-up fabrics and their allocations on other unfinished projects, and marks it finished
+ * `today`. Refuses an already finished project (409), so a double tap can't take fabric out twice.
+ * Call inside a transaction: any failure undoes all of it.
+ */
+export async function finishProject(db: Db, userId: string, id: string, today: string): Promise<FinishResult> {
+  const [current] = await db<{ status: ProjectStatus; date_started: string | null; date_finished: string | null }>(
+    `select status, date_started::text as date_started, date_finished::text as date_finished
+       from projects where id = $1 and user_id = $2 for update`,
+    [id, userId],
+  )
+  if (!current) throw new HttpError(404, PROJECT_NOT_FOUND)
+  if (current.status === 'finished') throw new HttpError(409, 'This project is already finished.')
+
+  const [row] = await db<ProjectRow>(ONE_PROJECT, [userId, id])
+  if (!row) throw new HttpError(404, PROJECT_NOT_FOUND)
+  const project = toProject(row)
+  const fabricIds = project.components.flatMap((c) => c.allocations.flatMap((a) => (a.fabricId ? [a.fabricId] : [])))
+  const fabrics = await lockFabrics(db, userId, [...new Set(fabricIds)])
+  // Which fabrics get used up decides whose allocations go, so plan once to find them.
+  const usedUp = planFinish(project, fabrics, []).deleteFabricIds
+  const plan = planFinish(project, fabrics, await otherAllocations(db, userId, id, usedUp))
+  await applyFinishPlan(db, userId, plan)
+
+  const dates = applyStatusChange(
+    { status: current.status, dateStarted: current.date_started, dateFinished: current.date_finished },
+    'finished',
+    today,
+  )
+  await db(
+    `update projects set status = 'finished', date_started = $3, date_finished = $4, updated_at = now()
+      where id = $1 and user_id = $2`,
+    [id, userId, dates.dateStarted, dates.dateFinished],
+  )
+  return { project: await getProject(db, userId, id), report: plan.report }
 }

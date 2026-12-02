@@ -6,6 +6,8 @@ import { BackIcon } from '../components/icons'
 import { AlreadyHaveList, FabricUsedList } from '../components/projects/AlreadyHaveList'
 import { ChangeAmountSheet } from '../components/projects/ChangeAmountSheet'
 import { EditItems } from '../components/projects/EditItems'
+import { FinishedSheet } from '../components/projects/FinishedSheet'
+import { FinishSheet } from '../components/projects/FinishSheet'
 import { InfoSheet } from '../components/projects/InfoSheet'
 import { ProjectInfo } from '../components/projects/ProjectInfo'
 import itemStyles from '../components/projects/ProjectItems.module.css'
@@ -13,14 +15,14 @@ import { StillNeededList } from '../components/projects/StillNeededList'
 import { failedMessage, newTempId, useAssignFabric } from '../hooks/useAssignFabric'
 import { useFabrics } from '../hooks/useFabrics'
 import { useProject } from '../hooks/useProject'
-import { useDeleteProject, useUpdateProject } from '../hooks/useProjectMutations'
+import { useDeleteProject, useFinishProject, useUpdateProject } from '../hooks/useProjectMutations'
 import { useToast } from '../hooks/useToast'
 import { ApiError } from '../lib/api'
 import { formatDay, localToday } from '../lib/dates'
 import { fabricTitle } from '../lib/fabricText'
 import { setAsideToast } from '../lib/projectPage'
 import type { Fabric } from '../types/fabrics'
-import type { Allocation, ProjectComponent, ProjectDetail as Detail } from '../types/projects'
+import type { Allocation, FinishResult, ProjectComponent, ProjectDetail as Detail } from '../types/projects'
 import styles from './ProjectDetail.module.css'
 
 function BackLink() {
@@ -76,6 +78,9 @@ type Open =
   | { sheet: 'change'; itemId: string; allocationId: string; session: number }
   | { sheet: 'info' }
   | { sheet: 'delete' }
+  | { sheet: 'finish' }
+  | { sheet: 'finished' }
+  | { sheet: 'reopen' }
 
 let sessions = 0
 
@@ -93,6 +98,10 @@ function ProjectPage({ project: p }: { project: Detail }) {
   const stash = useFabrics()
   const assign = useAssignFabric(p.id)
   const start = useUpdateProject(p.id)
+  const finish = useFinishProject(p.id)
+  const reopen = useUpdateProject(p.id)
+  // What Finish answered, kept for the Finished sheet (and while it closes).
+  const [finishResult, setFinishResult] = useState<FinishResult | null>(null)
   const toast = useToast()
   const finished = p.status === 'finished'
 
@@ -159,6 +168,44 @@ function ProjectPage({ project: p }: { project: Detail }) {
     )
   }
 
+  function onFinish() {
+    finish.mutate(localToday(), {
+      onSuccess: (result) => {
+        setFinishResult(result)
+        setOpen({ sheet: 'finished' })
+      },
+      onError: (err) => {
+        close()
+        toast(err.message)
+      },
+    })
+  }
+
+  function onReopen() {
+    reopen.mutate(
+      {
+        name: p.name,
+        type: p.type,
+        finishedSize: p.finishedSize,
+        blockSize: p.blockSize,
+        status: 'in_progress',
+        dateStarted: null,
+        dateFinished: null,
+        today: localToday(),
+      },
+      {
+        onSuccess: () => {
+          close()
+          toast('Moved back to in progress')
+        },
+        onError: (err) => {
+          close()
+          toast(err.message)
+        },
+      },
+    )
+  }
+
   const pickItem = lastPick && p.components.find((c) => c.id === lastPick.itemId)
   const changeItem = lastChange && p.components.find((c) => c.id === lastChange.itemId)
   const changeAllocation = changeItem?.allocations.find((a) => a.id === lastChange?.allocationId)
@@ -180,7 +227,15 @@ function ProjectPage({ project: p }: { project: Detail }) {
       <BackLink />
       <div className={styles.detail}>
         <div className={styles.side}>
-          <ProjectInfo project={p} onStart={onStart} starting={start.isPending} onEdit={() => setOpen({ sheet: 'info' })} />
+          <ProjectInfo
+            project={p}
+            onStart={onStart}
+            starting={start.isPending}
+            onEdit={() => setOpen({ sheet: 'info' })}
+            onFinish={() => setOpen({ sheet: 'finish' })}
+            onReopen={() => setOpen({ sheet: 'reopen' })}
+            busy={finish.isPending || reopen.isPending}
+          />
         </div>
         <div className={styles.main}>
           {lists}
@@ -224,6 +279,24 @@ function ProjectPage({ project: p }: { project: Detail }) {
       )}
       <InfoSheet open={open.sheet === 'info'} project={p} onClose={close} onDelete={() => setOpen({ sheet: 'delete' })} />
       <DeleteProject project={p} open={open.sheet === 'delete'} onCancel={close} />
+      <FinishSheet open={open.sheet === 'finish'} project={p} busy={finish.isPending} onConfirm={onFinish} onCancel={close} />
+      {finishResult && (
+        <FinishedSheet open={open.sheet === 'finished'} project={finishResult.project} report={finishResult.report} onClose={close} />
+      )}
+      <ConfirmSheet
+        open={open.sheet === 'reopen'}
+        title="Move back to in progress?"
+        message={
+          <p>
+            The finish date will be cleared. <b>Fabric that was taken out of your stash will not be put back.</b> You can add it
+            again by hand if you need to.
+          </p>
+        }
+        confirmLabel={reopen.isPending ? 'Moving…' : 'Move back'}
+        busy={reopen.isPending}
+        onConfirm={onReopen}
+        onCancel={close}
+      />
     </>
   )
 }

@@ -77,6 +77,9 @@ export const projectUpdateSchema = z
   })
   .transform(dropBlockSize)
 
+/** POST /api/projects?id=&action=finish: `today` is the browser's date (the finish date). */
+export const projectFinishSchema = z.object({ today: dateField })
+
 /** POST /api/allocations (the ids are read separately, so a bad one is a 404). */
 export const allocationCreateSchema = z.object({ qty: setAsideField })
 

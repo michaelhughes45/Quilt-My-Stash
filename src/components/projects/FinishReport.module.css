@@ -1,0 +1,23 @@
+/* Prototype .report */
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report li {
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+.report li.gone {
+  background: var(--warn-soft);
+}
+
+.report li.moved {
+  background: var(--bad-soft);
+}

@@ -131,7 +131,7 @@ export async function updateFabric(db: Db, userId: string, id: string, input: Fa
  * Deletes a fabric. Call inside a transaction. Fabric set aside for unfinished projects is taken
  * off those items first (they go back to Still needed). Rows Finish already deducted (finished
  * projects, or ones moved back to in progress) are history: they stay, with fabric_id set to null
- * by the foreign key. 404 when it isn't hers.
+ * by the foreign key (a partly deducted row keeps only what was used). 404 when it isn't hers.
  */
 export async function deleteFabric(db: Db, userId: string, id: string): Promise<void> {
   const freed = await db<{ project_id: string }>(
@@ -143,9 +143,20 @@ export async function deleteFabric(db: Db, userId: string, id: string): Promise<
       returning c.project_id`,
     [id, userId],
   )
+  // A row Finish took part of, with more set aside since it was moved back to in progress: keep
+  // what was used (history) and drop the rest.
+  const trimmed = await db<{ project_id: string }>(
+    `update allocations a set qty = a.qty_deducted
+       from project_components c, projects p
+      where a.component_id = c.id and c.project_id = p.id
+        and a.fabric_id = $1 and p.user_id = $2 and p.status <> 'finished'
+        and a.qty > a.qty_deducted
+      returning c.project_id`,
+    [id, userId],
+  )
   const deleted = await db('delete from fabrics where id = $1 and user_id = $2 returning id', [id, userId])
   if (deleted.length === 0) throw new HttpError(404, 'That fabric wasn’t found.')
-  const projectIds = [...new Set(freed.map((r) => r.project_id))]
+  const projectIds = [...new Set([...freed, ...trimmed].map((r) => r.project_id))]
   if (projectIds.length > 0) {
     await db('update projects set updated_at = now() where id = any($1::uuid[]) and user_id = $2', [projectIds, userId])
   }

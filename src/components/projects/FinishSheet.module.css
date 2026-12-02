@@ -1,0 +1,20 @@
+/* Prototype .warnbox: a full amber border, never a coloured bar down one side. */
+.warnbox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn);
+  border-radius: var(--r);
+}
+
+.warnbox b {
+  color: var(--warn);
+}
+
+/* Prototype .shortnote */
+.short {
+  color: var(--warn);
+  font-weight: 700;
+}

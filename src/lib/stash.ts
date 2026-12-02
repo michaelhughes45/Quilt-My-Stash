@@ -18,7 +18,7 @@ export function hasAmount(c: ComponentAmounts): boolean {
 }
 
 /** Less than half an eighth: it shows as "0" (formatQty rounds to ⅛), so it counts as nothing left. */
-const SHOWS_AS_ZERO = 1 / 16
+export const SHOWS_AS_ZERO = 1 / 16
 
 /**
  * How much more the item needs: max(0, needed − assigned), 0 when no amount is set. Prototype

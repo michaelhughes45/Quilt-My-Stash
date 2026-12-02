@@ -55,3 +55,16 @@ export interface ProjectDetail extends Project {
   /** Each fabric set aside for this project, with its stash totals (spoken for across all projects). */
   fabrics: Fabric[]
 }
+
+/** One line of "What changed in your stash" after Finish. */
+export interface FinishReportLine {
+  /** `used`: some is left · `gone`: used up and off the stash · `moved`: another project's item is back on Still needed. */
+  tone: 'used' | 'gone' | 'moved'
+  text: string
+}
+
+/** POST /api/projects?id=&action=finish: the finished project and "What changed in your stash". */
+export interface FinishResult {
+  project: ProjectDetail
+  report: FinishReportLine[]
+}

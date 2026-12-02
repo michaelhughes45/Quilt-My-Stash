@@ -1,5 +1,5 @@
-import type { Fabric } from '../types/fabrics'
-import { formatQtyUnit, qtyEquals } from './fractions'
+import type { Fabric } from '../types/fabrics.js'
+import { formatQtyUnit, qtyEquals } from './fractions.js'
 
 type FabricWords = Pick<Fabric, 'kind' | 'precutType' | 'name' | 'fabricType' | 'collection' | 'maker'>
 
@@ -40,4 +40,17 @@ export function fabricSummary(f: FabricWords & Pick<Fabric, 'qty' | 'available'>
   const rest =
     free.label === 'Short by' ? `short by ${free.text}` : free.text === 'None' ? 'none free' : `${free.text} free`
   return `${fabricTitle(f)}, ${fabricKicker(f)}. Have ${fabricQty(f, f.qty)}, ${rest}.`
+}
+
+/** A fabric's full name in a sentence: "Charm Pack – Laguna Sunrise", "Navy flannel". Prototype `fabLabel`. */
+export function fabricLabel(f: FabricWords, separator = ' – '): string {
+  const title = fabricTitle(f)
+  if (f.kind === 'yardage') return title
+  const type = f.precutType?.trim() || 'Precut'
+  return title === type ? type : `${type}${separator}${title}`
+}
+
+/** The name saved on a finished project's fabric, kept after the fabric is gone: "Charm Pack · Laguna Sunrise". */
+export function fabricSnapshot(f: FabricWords): string {
+  return fabricLabel(f, ' · ')
 }

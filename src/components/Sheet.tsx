@@ -10,6 +10,8 @@ interface SheetProps {
   children: ReactNode
   /** Hide the × button (ConfirmSheet has its own Cancel). */
   hideClose?: boolean
+  /** Shown above the title (the Finished picture). */
+  before?: ReactNode
 }
 
 // Safari doesn't support `closedby` yet, so a tap on the backdrop is handled by hand there.
@@ -24,7 +26,7 @@ function isOutside(e: MouseEvent<HTMLDialogElement>, dialog: HTMLDialogElement):
  * Bottom sheet on phones, centred panel at ≥900px. A native modal `<dialog>`: the browser keeps
  * focus inside, closes it on Escape / back, and puts focus back on the button that opened it.
  */
-export function Sheet({ open, onClose, title, children, hideClose = false }: SheetProps) {
+export function Sheet({ open, onClose, title, children, hideClose = false, before }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   // Set when the parent closes it (open → false), so onClose only reports closes she started.
@@ -59,6 +61,7 @@ export function Sheet({ open, onClose, title, children, hideClose = false }: She
     <dialog ref={ref} className={styles.sheet} aria-labelledby={titleId} closedby="any" onClose={handleClose} onClick={onClick}>
       <div className={styles.body}>
         <div className={styles.grab} aria-hidden="true" />
+        {before}
         <div className={styles.head}>
           <h1 id={titleId} className={styles.title}>
             {title}

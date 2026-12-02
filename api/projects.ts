@@ -1,16 +1,17 @@
-import { projectCreateSchema, projectUpdateSchema } from '../src/lib/validations/projects.js'
+import { projectCreateSchema, projectFinishSchema, projectUpdateSchema } from '../src/lib/validations/projects.js'
 import { requireUser } from './_lib/auth.js'
 import { query, transaction } from './_lib/db.js'
-import { json, methods, parse, readJson, requireId } from './_lib/http.js'
-import { createProject, deleteProject, getProject, listProjects, updateProject } from './_lib/projectQueries.js'
+import { HttpError, json, methods, parse, readJson, requireId } from './_lib/http.js'
+import { createProject, deleteProject, finishProject, getProject, listProjects, updateProject } from './_lib/projectQueries.js'
 
 const hasId = (req: Request) => new URL(req.url).searchParams.has('id')
 
 /**
  * /api/projects
  * GET → every project with its items, most recently changed first · GET ?id= → one, with the
- * fabrics set aside for it · POST → create with its items (201) · PUT ?id= → info, status and
- * dates (with `today`) · DELETE ?id= → delete
+ * fabrics set aside for it · POST → create with its items (201) · POST ?id=&action=finish →
+ * Finish project (with `today`): takes the fabric out of the stash and reports what changed ·
+ * PUT ?id= → info, status and dates (with `today`) · DELETE ?id= → delete
  */
 export default methods({
   async GET(req) {
@@ -21,6 +22,13 @@ export default methods({
 
   async POST(req) {
     const user = await requireUser(req)
+    const action = new URL(req.url).searchParams.get('action')
+    if (action === 'finish') {
+      const id = requireId(req)
+      const { today } = parse(projectFinishSchema, await readJson(req))
+      return json(200, { data: await transaction((db) => finishProject(db, user.id, id, today)) })
+    }
+    if (action !== null) throw new HttpError(404, 'Not found.')
     const input = parse(projectCreateSchema, await readJson(req))
     return json(201, { data: await transaction((db) => createProject(db, user.id, input)) })
   },

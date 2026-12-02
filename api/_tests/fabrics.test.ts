@@ -44,6 +44,7 @@ const UNLINK = /delete from fabric_categories/
 const DELETE = /delete from fabrics/
 const FREE_ALLOCATIONS = /delete from allocations a/
 const TOUCH_PROJECTS = /update projects set updated_at/
+const TRIM_ALLOCATIONS = /update allocations a set qty = a\.qty_deducted/
 
 const send = (path: string, options?: Parameters<typeof apiRequest>[1]) => handler.fetch(apiRequest(path, options))
 
@@ -60,6 +61,7 @@ beforeEach(() => {
   fake.on(UNLINK, [])
   fake.on(DELETE, [{ id: ID }])
   fake.on(FREE_ALLOCATIONS, [])
+  fake.on(TRIM_ALLOCATIONS, [])
   fake.on(TOUCH_PROJECTS, [])
 })
 
@@ -283,6 +285,18 @@ describe('DELETE', () => {
     expect(fake.callsTo(TOUCH_PROJECTS)[0].params).toEqual([[P1], MOM])
     // Assignments go first, then the fabric (finished projects keep theirs, set null by the foreign key).
     expect(fake.calls.findIndex((c) => FREE_ALLOCATIONS.test(c.text))).toBeLessThan(fake.calls.findIndex((c) => DELETE.test(c.text)))
+  })
+
+  it('a partly deducted row (more set aside after moving back to in progress) keeps only what was used', async () => {
+    const P2 = '44444444-4444-4444-8444-444444444444'
+    fake.on(TRIM_ALLOCATIONS, [{ project_id: P2 }])
+    await send(`/api/fabrics?id=${ID}`, { method: 'DELETE', body: {} })
+    const [trim] = fake.callsTo(TRIM_ALLOCATIONS)
+    expect(trim.params).toEqual([ID, MOM])
+    expect(trim.text).toMatch(/a\.qty > a\.qty_deducted/)
+    expect(trim.text).toMatch(/p\.status <> 'finished'/)
+    expect(fake.callsTo(TOUCH_PROJECTS)[0].params).toEqual([[P2], MOM])
+    expect(fake.calls.findIndex((c) => TRIM_ALLOCATIONS.test(c.text))).toBeLessThan(fake.calls.findIndex((c) => DELETE.test(c.text)))
   })
 
   it('another user’s fabric → 404', async () => {

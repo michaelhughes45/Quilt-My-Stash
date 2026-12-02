@@ -4,7 +4,7 @@ import { projectSummaryParts } from '../../lib/projectPage'
 import { PROJECT_TYPES } from '../../lib/projectTypes'
 import { projectSwatches } from '../../lib/swatches'
 import type { ProjectDetail } from '../../types/projects'
-import { EditIcon } from '../icons'
+import { CheckIcon, EditIcon } from '../icons'
 import { Patchwork } from '../Patchwork'
 import { StatusPill } from './StatusPill'
 import styles from './ProjectInfo.module.css'
@@ -14,12 +14,18 @@ interface ProjectInfoProps {
   onStart: () => void
   starting: boolean
   onEdit: () => void
+  /** In progress: "Finish project" (asks first). */
+  onFinish: () => void
+  /** Finished: "Move back to in progress" (asks first). */
+  onReopen: () => void
+  /** A finish or move back is being saved. */
+  busy: boolean
 }
 
 const day = (d: string | null) => (d ? formatDay(d, { withYear: true }) : '—')
 
 /** The top of the project page (prototype `.hero` + `.info`): picture, name, status, Start, facts and the summary. */
-export function ProjectInfo({ project: p, onStart, starting, onEdit }: ProjectInfoProps) {
+export function ProjectInfo({ project: p, onStart, starting, onEdit, onFinish, onReopen, busy }: ProjectInfoProps) {
   const { swatches, background } = useMemo(() => projectSwatches(p.components), [p.components])
   const type = PROJECT_TYPES[p.type]
   const summary = projectSummaryParts(p)
@@ -42,7 +48,17 @@ export function ProjectInfo({ project: p, onStart, starting, onEdit }: ProjectIn
               {starting ? 'Starting…' : 'Start project'}
             </button>
           )}
-          <button type="button" className="btn" onClick={onEdit} disabled={starting}>
+          {p.status === 'in_progress' && (
+            <button type="button" className="btn thread" onClick={onFinish} disabled={busy}>
+              <CheckIcon /> Finish project
+            </button>
+          )}
+          {p.status === 'finished' && (
+            <button type="button" className="btn" onClick={onReopen} disabled={busy}>
+              Move back to in progress
+            </button>
+          )}
+          <button type="button" className="btn" onClick={onEdit} disabled={starting || busy}>
             <EditIcon /> Edit info
           </button>
         </div>

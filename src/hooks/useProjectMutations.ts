@@ -3,7 +3,7 @@ import { api } from '../lib/api'
 import { queryKeys } from '../lib/queryKeys'
 import { newerDetail } from '../lib/projectCache'
 import type { ComponentInput, ComponentUpdate, ProjectCreateInput, ProjectUpdateInput } from '../lib/validations/projects'
-import type { Project, ProjectDetail } from '../types/projects'
+import type { FinishResult, Project, ProjectDetail } from '../types/projects'
 
 /**
  * Create a project. The answer is the whole project page's data, so it goes straight into the
@@ -81,4 +81,24 @@ export function useDeleteProject(id: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.fabrics() })
     },
   }
+}
+
+/**
+ * Finish project: no optimistic update, because the server decides what was used. The answer's
+ * project goes into `project(id)`; then every project (other projects may have lost fabric, and
+ * the shopping list reads them) and the stash are fetched again.
+ */
+export function useFinishProject(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (today: string) =>
+      api.post<FinishResult>(`/api/projects?id=${encodeURIComponent(id)}&action=finish`, { today }),
+    onSuccess: (result) => {
+      queryClient.setQueryData<ProjectDetail>(queryKeys.project(id), result.project)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.projects() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.fabrics() })
+    },
+    // Already finished elsewhere (409), or deleted: show the project as it is now.
+    onError: () => void queryClient.invalidateQueries({ queryKey: queryKeys.project(id), exact: true }),
+  })
 }

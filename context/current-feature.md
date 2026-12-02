@@ -1,18 +1,39 @@
-# Current Feature
+# Current Feature: Finish Project
 
-<!-- Feature name and short description -->
+The Finish button and `POST /api/projects?id=…&action=finish`: take the set-aside fabric out of the stash in one transaction and show what happened (`PLAN.md` "Spoken-for vs. stash deduction").
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Pure planner `src/lib/finish.ts` `planFinish(project, fabrics, otherAllocations)` → deductions, fabrics to delete, other projects' allocations to remove, snapshots and a report (port of the prototype's `finishProject`), with thorough `finish.test.ts`
+- `POST /api/projects?id=…&action=finish` with the browser's `today`, all inside `withTransaction`, re-reading rows `for update`:
+  1. Each allocation subtracts `min(allocated, fabric.qty)`; qty never below 0; two items using the same fabric deduct in order from what's left
+  2. Save `qty_deducted` and `fabric_snapshot` ("Charm Pack · Laguna Sunrise") on each allocation
+  3. Delete fabrics that reach 0 (allocations keep history through `ON DELETE SET NULL`)
+  4. Remove the deleted fabrics' allocations from other active projects
+  5. Status Finished, `date_finished = today` (and started if never started)
+  - Returns the report; 409 if already finished (a double tap can't deduct twice); any failure rolls back everything
+- Re-opening a finished project (back to In progress) does **not** restore fabric, and its confirm says so
+- Finish (rust button) → `FinishSheet` (`ConfirmSheet`, rust confirm) showing, in order:
+  - amber "Still needed: ½ yd binding" box when an item isn't covered ("That's fine if you used fabric that isn't in your stash. Otherwise, pick it from your stash first."); finishing still allowed
+  - what will be used ("2 yd of Navy flannel → 1 yd left", "… → used up, removed from stash"), or "No stash fabric was set aside, so your stash won't change."
+  - which fabric is short, so only what she has comes out
+  - "This can't be undone. If you move it back to in progress later, the fabric won't come back to your stash."
+- `FinishedSheet` (prototype `finishedSheet`): celebration picture (main photo fades and sharpens in, or the patchwork: squares laid down from the top-left by diagonal, then a rust running-stitch binding drawn with `stroke-dashoffset` / `pathLength="1"`, then a "Finished · Nov 25, 2026" label sewn on; about 3 s; static with reduced motion; picture box `flex: none`), "Sunrise Lap Quilt is done!", "Took about 2 months · 60" x 72"", "What changed in your stash" one sentence shape per line (`FinishReport`), "Add a photo of the finished quilt?" with "Maybe later" (wired in spec 19; "Done" when there's already a main photo)
+- Finished projects show their fabric by snapshot name
+- Finish is a `useMutation` with **no** optimistic update; on success invalidates `project(id)`, `projects` and `fabrics`
 
 ## Notes
 
-<!-- Any extra notes -->
+- Prototype reference (`prototype/sewing-stash.html`): `finishProject` (line ~1426), `finishedSheet` (~1457), the `askFinish` / `askReopen` actions (~1572) and `finishPreview`; the button lives on `pageProject`.
+- Files: `src/lib/finish.ts` (+ test), `api/projects.ts` finish action (+ `api/_tests/` test with a mocked transaction), `src/components/projects/FinishSheet.tsx`, `FinishedSheet.tsx`, `FinishReport.tsx` (+ CSS Modules). Probably a `useFinishProject` in `src/hooks/useProjectMutations.ts`.
+- Spec 13 already: PUT refuses moving to Finished; `fabric_summary` skips allocations with `qty_deducted` set; items/allocations writes return 409 on finished projects; seed has finished projects with snapshot rows and no fabric. `stillNeed` treats a remainder under 1/16 as 0.
+- Spec 16's `FabricUsedList` already shows snapshot names on finished projects; check it matches what Finish writes.
+- Testing: the `PLAN.md` scenario as a unit test **and** once against the Neon `development` branch (A 3 yd with 1 ½ to P1; B 1 Charm Pack with 1 to P1 and 1 to P2; C 2 with 5 to P1 → finish P1: A is 1 ½; B deleted and P2's item back in Still needed; C deducted 2 and deleted; P1 shows all three by snapshot; spoken-for right before and after). Double Finish → second refused, stash unchanged. 375px, light and dark. `npm test`, `npm run build`.
+- Run `stash-math-reviewer` before completing. Use `modern-web-guidance` before the celebration animation CSS.
 
 ## History
 

@@ -157,3 +157,11 @@ export function EditIcon() {
     </Icon>
   )
 }
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="m5 12 5 5 9-10" />
+    </Icon>
+  )
+}
