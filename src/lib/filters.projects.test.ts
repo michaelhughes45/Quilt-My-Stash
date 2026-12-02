@@ -31,6 +31,7 @@ function project(id: string, over: Partial<Project> = {}): Project {
     components: [],
     progress: { covered: 0, total: 0 },
     stillNeedLabels: [],
+    noteText: '',
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     ...over,
@@ -112,6 +113,17 @@ describe('filterProjects', () => {
     const names = new Map([['f1', 'Yardage Navy flannel Moda']])
     expect(ids(filterProjects(list, filters({ q: 'flannel' }), names))).toEqual(['A'])
     expect(ids(filterProjects(list, filters({ q: 'laguna' }), names))).toEqual(['B'])
+  })
+
+  it('searches the notes, every word in any capitals', () => {
+    const list = [
+      project('A', { noteText: 'For the new baby in March.\nKeep it soft, minky on the back.' }),
+      project('B', { noteText: 'Gift for the neighbors.' }),
+      project('C'),
+    ]
+    expect(ids(filterProjects(list, filters({ q: 'MINKY' })))).toEqual(['A'])
+    expect(ids(filterProjects(list, filters({ q: 'baby soft' })))).toEqual(['A'])
+    expect(ids(filterProjects(list, filters({ q: 'gift' })))).toEqual(['B'])
   })
 })
 

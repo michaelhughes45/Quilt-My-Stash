@@ -38,7 +38,12 @@ const SELECT_PROJECT = `
                    order by c.sort_order, c.id)
               from project_components c
              where c.project_id = p.id),
-           '[]'::json) as components
+           '[]'::json) as components,
+         coalesce(
+           (select string_agg(n.body, E'\n' order by n.created_at desc, n.id)
+              from project_notes n
+             where n.project_id = p.id),
+           '') as note_text
     from projects p
    where p.user_id = $1`
 

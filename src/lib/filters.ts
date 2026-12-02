@@ -512,10 +512,10 @@ export function isInView(p: Pick<Project, 'status'>, view: ProjectView): boolean
   return (view === 'finished') === (p.status === 'finished')
 }
 
-/** Words a project can be found by: its name, its type and the fabric set aside for it. */
+/** Words a project can be found by: its name, its type, its notes and the fabric set aside for it. */
 function projectSearchText(p: Project, fabricNames: ReadonlyMap<string, string>): string {
   const fabrics = p.components.flatMap((c) => c.allocations.map((a) => (a.fabricId && fabricNames.get(a.fabricId)) || a.fabricSnapshot))
-  return lower([p.name, PROJECT_TYPES[p.type].label, ...fabrics].filter(Boolean).join('\n'))
+  return lower([p.name, PROJECT_TYPES[p.type].label, p.noteText, ...fabrics].filter(Boolean).join('\n'))
 }
 
 /** A date inside from–to (both days included). With a range set, a missing date never matches. */

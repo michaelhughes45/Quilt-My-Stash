@@ -17,6 +17,7 @@ function project(over: Partial<Project> = {}): Project {
     components: [],
     progress: { covered: 4, total: 6 },
     stillNeedLabels: ['Backing', 'Binding'],
+    noteText: '',
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     ...over,

@@ -44,6 +44,7 @@ function project(): ProjectDetail {
     ],
     progress: { covered: 0, total: 2 },
     stillNeedLabels: ['Backing', 'Binding'],
+    noteText: '',
     fabrics: [fabric('navy', 3, 1, ['Lap quilt'])],
   }
 }
