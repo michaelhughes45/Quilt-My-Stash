@@ -1,9 +1,12 @@
 import { useId, useMemo } from 'react'
 import { formatDay, formatDuration } from '../../lib/dates'
+import { photoSrc } from '../../lib/photos'
 import { PROJECT_TYPES } from '../../lib/projectTypes'
 import { projectSwatches } from '../../lib/swatches'
 import type { FinishReportLine, ProjectDetail } from '../../types/projects'
+import { CameraIcon } from '../icons'
 import { Patchwork } from '../Patchwork'
+import { PhotoInput } from '../PhotoInput'
 import { Sheet } from '../Sheet'
 import { FinishReport } from './FinishReport'
 import styles from './FinishedSheet.module.css'
@@ -13,6 +16,8 @@ interface FinishedSheetProps {
   project: ProjectDetail
   report: readonly FinishReportLine[]
   onClose: () => void
+  /** "Add finished photo": becomes the main photo. */
+  onAddPhoto: (file: File) => void
 }
 
 // The binding: a rectangle just inside the edge. pathLength="1" lets the CSS draw it with 0–1 dash offsets.
@@ -24,9 +29,8 @@ const EDGE = 'M8 8H312V192H8Z'
  * finish date is sewn on. About 3 seconds; with reduced motion it simply shows the finished quilt.
  * Then what changed in her stash.
  */
-export function FinishedSheet({ open, project: p, report, onClose }: FinishedSheetProps) {
-  // Photos come in spec 19; until then the picture is the patchwork of her fabrics.
-  const hasPhoto = false
+export function FinishedSheet({ open, project: p, report, onClose, onAddPhoto }: FinishedSheetProps) {
+  const hasPhoto = p.mainImageId !== null
   const took = formatDuration(p.dateStarted, p.dateFinished)
   const facts = [took, p.finishedSize].filter(Boolean).join(' · ')
 
@@ -48,7 +52,10 @@ export function FinishedSheet({ open, project: p, report, onClose }: FinishedShe
       {!hasPhoto && (
         <div className={styles.photo}>
           <b>Add a photo of the finished {PROJECT_TYPES[p.type].label.toLowerCase()}?</b>
-          <span className="muted">Adding photos is coming soon. It will become the main photo.</span>
+          <span className="muted">It becomes the main photo. Earlier photos stay in the gallery.</span>
+          <PhotoInput className="btn primary" onFile={onAddPhoto}>
+            <CameraIcon /> Add finished photo
+          </PhotoInput>
         </div>
       )}
       <button type="button" className="btn" onClick={onClose}>
@@ -67,7 +74,11 @@ function Celebration({ project: p }: { project: ProjectDetail }) {
   return (
     // Focus starts on the picture, so the sheet opens at the top (focusing the button at the bottom scrolls past it).
     <div className={styles.hero} role="img" aria-label={`${p.name}, finished`} tabIndex={-1} data-autofocus>
-      <Patchwork swatches={swatches} background={background} cols={8} rows={5} stagger className={styles.patch} />
+      {p.mainImageId ? (
+        <img src={photoSrc(p.mainImageId)} alt="" className={styles.patch} />
+      ) : (
+        <Patchwork swatches={swatches} background={background} cols={8} rows={5} stagger className={styles.patch} />
+      )}
       <svg viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs>
           <mask id={maskId} maskUnits="userSpaceOnUse" x="-10" y="-10" width="340" height="220">

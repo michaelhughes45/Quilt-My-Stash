@@ -16,8 +16,9 @@ export function useCreateProject() {
     mutationFn: (input: ProjectCreateInput) => api.post<ProjectDetail>('/api/projects', input),
     onSuccess: (detail) => {
       queryClient.setQueryData<ProjectDetail>(queryKeys.project(detail.id), detail)
-      const card: Project & { fabrics?: unknown } = { ...detail }
+      const card: Project & { fabrics?: unknown; images?: unknown } = { ...detail }
       delete card.fabrics
+      delete card.images
       queryClient.setQueryData<Project[]>(queryKeys.projects(), (list) => (list ? [card, ...list] : list))
       void queryClient.invalidateQueries({ queryKey: queryKeys.projects(), exact: true })
     },
@@ -28,7 +29,7 @@ export function useCreateProject() {
  * After a change on the project page: the answer is the whole project, so it goes straight into
  * `project(id)`; the Projects list (its card) and the stash (spoken for) are fetched again.
  */
-function useProjectAnswer() {
+export function useProjectAnswer() {
   const queryClient = useQueryClient()
   return (detail: ProjectDetail) => {
     queryClient.setQueryData<ProjectDetail>(queryKeys.project(detail.id), (current) => newerDetail(current, detail))

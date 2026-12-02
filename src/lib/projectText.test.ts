@@ -12,6 +12,7 @@ function project(over: Partial<Project> = {}): Project {
     status: 'in_progress',
     finishedSize: '60" x 72"',
     blockSize: null,
+    mainImageId: null,
     dateStarted: '2026-03-03',
     dateFinished: null,
     components: [],

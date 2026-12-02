@@ -1,18 +1,39 @@
-# Current Feature
+# Current Feature: Project Photos
 
-<!-- Feature name and short description -->
+Photos on each project, stored in Vercel Blob: resized in the browser, uploaded straight to Blob with a session-checked token, a main photo, and the finished-project photo prompt.
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- The user creates a Blob store in Vercel and pulls `BLOB_READ_WRITE_TOKEN` into `.env` (`vercel env pull`); `env.ts` reads it.
+- Migration **`008-images.sql`** (the spec says 006, but 005–007 are taken): `project_images` as in `project-overview.md` with `project_images_project`, plus the `projects.main_image_id` FK (`on delete set null`). Apply to `development`.
+- **Privacy:** check whether the installed `@vercel/blob` supports private stores (served only through a signed or authenticated URL) that work in `<img>` on Android Chrome and iPhone Safari. If yes, use it; if not, public Blobs with random names (`addRandomSuffix`), and record "private by link only" in History.
+- `src/lib/imageResize.ts`: canvas downscale to ~1600px on the long side, JPEG ~0.8, EXIF orientation respected (`createImageBitmap(file, { imageOrientation: 'from-image' })`), usually ~300 KB; re-drawing strips EXIF/GPS. **No fallback to the original**: on failure "We couldn't read that photo. Try a different one."
+- `api/upload.ts`: `handleUpload` from `@vercel/blob/client`; `onBeforeGenerateToken` calls `requireUser`, checks the `clientPayload` project is hers and under the limits (30 per project, 500 per account, `src/lib/limits.ts`), `image/jpeg` only, max 2 MB, pathname `projects/<projectId>/<random>.jpg`, short token lifetime.
+- `api/images.ts`: `POST { projectId, url, pathname, isCompletedPhoto }` (URL must be on this Blob store and under that project's path; limits checked again), `PUT ?id=` caption, `PUT ?id=&action=main` set main photo, `DELETE ?id=` deletes the Blob then the row (main photo cleared). Ownership through `projects.user_id`; ids validated (bad → 404).
+- Deleting a project (`api/projects.ts` `DELETE`) deletes all its Blobs first (`del()` on its pathnames), then the rows; if the Blob delete fails, the project stays and she gets a plain error.
+- Orphaned uploads (uploaded but never saved): accepted for now; note the trade-off in History (a later cleanup script could compare `list()` with `project_images`).
+- `PhotoGrid`: "Add photo" (`<input type="file" accept="image/*">`, camera or gallery), progress while uploading, grid of thumbnails. Tapping one opens `PhotoViewer` (full-size photo, caption, "Set as main photo", Delete with confirm).
+- Project cards and the info section show the main photo instead of the patchwork placeholder.
+- The Finished sheet's "Add a photo of the finished quilt?" uploads with `isCompletedPhoto` and makes it the main photo (old one stays in the gallery); finished cards show it. Replaces "Adding photos is coming soon."
+- Tests: `api/_tests/upload.test.ts` and `images.test.ts` with `@vercel/blob` mocked; projects DELETE test updated; pure helpers in `src/lib` tested.
+- Run `auth-auditor` on the upload route before completing.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype screens to match** (`prototype/sewing-stash.html`): `pageProject` hero (photo or patchwork, "Add photo" / "Change photo" button with camera icon at lines ~1263–1264) and its "Photos (N)" section (line ~1320: thumbnail buttons with a "Main" or "Finished" tag, dashed "Add photo" tile); `A.viewPhoto` / `savePhoto` / `mainPhoto` / `askDeletePhoto` (sheet titled "Photo", big photo, "Caption (optional)" with placeholder "e.g. Blocks laid out on the bed", Save / Set as main photo / Delete; confirm "Delete this photo?" / "This can't be undone." / "Delete photo", toasts "Main photo set", "Photo deleted"); `A.addPhoto` (toasts "Photo added" / "Finished photo added"); `finishedSheet` prompt ("Add a photo of the finished {type}?", "It becomes the main photo. Earlier photos stay in the gallery.", "Add finished photo"; shown only when there's no main photo, button then reads "Done" instead of "Maybe later"); `projImage` / `hasPhoto` (card and hero show the main photo, `alt` = project name).
+- Prototype behaviour to keep: the **first photo on a project becomes the main photo** automatically, and the hero's "Change photo" makes the new upload the main one. The prototype resizes to 1000px at 0.75; the spec's 1600px / 0.8 wins.
+- Project delete wording already says "This removes the project, its notes and photos." (check the `InfoSheet` copy matches).
+- **Function count:** adds `upload.ts` and `images.ts` → 11 of Vercel Hobby's 12.
+- **CSP** (spec 22) will need the Blob store host in `img-src` and the upload host in `connect-src`; note it for spec 22.
+- Check the current `@vercel/blob` client-upload API (`upload`, `handleUpload`, `onBeforeGenerateToken`, `onUploadCompleted`, private access) in `node_modules/` or Context7 before writing code; `onUploadCompleted` won't reach `localhost`, so saving goes through `POST /api/images` from the browser.
+- Use `modern-web-guidance` for the file input, image loading (`loading="lazy"`, `decoding`), and the full-screen viewer (reuse `Sheet`).
+- Photos have alt text (caption, or "Photo of {project}").
+- Cache: photos belong with `project(id)` (detail) and the cards need the main image URL in the `projects` list; invalidate both after each photo change. Offline (spec 21) never caches Blob images through `/api/*`.
+- Testing checklist from the spec: large phone photo stored under ~500 KB and right way up; set as main shows on the card; finished photo becomes main; delete removes the Blob (check with `list()`) and the row; another user's project / PNG / 3 MB file refused; 31st photo → plain message; no GPS EXIF in the stored file; deleting a project removes its Blobs; `npm test`, `npm run build`, 375px light and dark.
 
 ## History
 

@@ -19,6 +19,8 @@ export const SQL = {
   lockProject: /select type, status from projects/,
   updateProject: /update projects\s+set name/,
   deleteProject: /delete from projects/,
+  ownProject: /^select id from projects where id = \$1 and user_id = \$2$/,
+  images: /from project_images\s+where project_id = \$1/,
   touch: /update projects set updated_at = now\(\) where id = \$1$/,
   lockComponent: /from project_components c\s+join projects p/,
   countItems: /from project_components where project_id/,
@@ -83,6 +85,8 @@ export function happyDb() {
   fake.on(SQL.lockProject, [{ type: 'quilt', status: 'in_progress' }])
   fake.on(SQL.updateProject, [])
   fake.on(SQL.deleteProject, [{ id: P1 }])
+  fake.on(SQL.ownProject, [{ id: P1 }])
+  fake.on(SQL.images, [])
   fake.on(SQL.touch, [])
   fake.on(SQL.lockComponent, [{ project_id: P1, status: 'in_progress', component: 'backing' }])
   fake.on(SQL.countItems, [{ n: 2, has_it: false, next_sort: 2 }])

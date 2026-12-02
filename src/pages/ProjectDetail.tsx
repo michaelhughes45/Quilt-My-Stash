@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { FabricPicker } from '../components/FabricPicker'
 import { BackIcon } from '../components/icons'
+import { PhotoGrid } from '../components/PhotoGrid'
 import { AlreadyHaveList, FabricUsedList } from '../components/projects/AlreadyHaveList'
 import { ChangeAmountSheet } from '../components/projects/ChangeAmountSheet'
 import { EditItems } from '../components/projects/EditItems'
@@ -11,10 +12,10 @@ import { FinishSheet } from '../components/projects/FinishSheet'
 import { InfoSheet } from '../components/projects/InfoSheet'
 import { NotesList } from '../components/projects/NotesList'
 import { ProjectInfo } from '../components/projects/ProjectInfo'
-import itemStyles from '../components/projects/ProjectItems.module.css'
 import { StillNeededList } from '../components/projects/StillNeededList'
 import { failedMessage, newTempId, useAssignFabric } from '../hooks/useAssignFabric'
 import { useFabrics } from '../hooks/useFabrics'
+import { usePhotoUpload, type NewPhoto } from '../hooks/usePhotos'
 import { useProject } from '../hooks/useProject'
 import { useDeleteProject, useFinishProject, useUpdateProject } from '../hooks/useProjectMutations'
 import { useToast } from '../hooks/useToast'
@@ -101,6 +102,7 @@ function ProjectPage({ project: p }: { project: Detail }) {
   const start = useUpdateProject(p.id)
   const finish = useFinishProject(p.id)
   const reopen = useUpdateProject(p.id)
+  const photoUpload = usePhotoUpload(p.id)
   // What Finish answered, kept for the Finished sheet (and while it closes).
   const [finishResult, setFinishResult] = useState<FinishResult | null>(null)
   const toast = useToast()
@@ -207,6 +209,15 @@ function ProjectPage({ project: p }: { project: Detail }) {
     )
   }
 
+  function addPhoto(photo: NewPhoto, done: string) {
+    photoUpload.mutate(photo, { onSuccess: () => toast(done), onError: (err) => toast(err.message) })
+  }
+
+  function addFinishedPhoto(file: File) {
+    close()
+    addPhoto({ file, isCompletedPhoto: true, makeMain: true }, 'Finished photo added')
+  }
+
   const pickItem = lastPick && p.components.find((c) => c.id === lastPick.itemId)
   const changeItem = lastChange && p.components.find((c) => c.id === lastChange.itemId)
   const changeAllocation = changeItem?.allocations.find((a) => a.id === lastChange?.allocationId)
@@ -236,16 +247,13 @@ function ProjectPage({ project: p }: { project: Detail }) {
             onFinish={() => setOpen({ sheet: 'finish' })}
             onReopen={() => setOpen({ sheet: 'reopen' })}
             busy={finish.isPending || reopen.isPending}
+            onAddPhoto={(file) => addPhoto({ file, makeMain: true }, 'Photo added')}
+            photoStage={photoUpload.stage}
           />
         </div>
         <div className={styles.main}>
           {lists}
-          <section className={itemStyles.section} aria-labelledby="photos">
-            <div className={itemStyles.head}>
-              <h2 id="photos">Photos</h2>
-            </div>
-            <p className={itemStyles.later}>Adding photos is coming soon.</p>
-          </section>
+          <PhotoGrid project={p} stage={photoUpload.stage} onAdd={(file) => addPhoto({ file }, 'Photo added')} />
           <NotesList projectId={p.id} />
         </div>
       </div>
@@ -277,7 +285,13 @@ function ProjectPage({ project: p }: { project: Detail }) {
       <DeleteProject project={p} open={open.sheet === 'delete'} onCancel={close} />
       <FinishSheet open={open.sheet === 'finish'} project={p} busy={finish.isPending} onConfirm={onFinish} onCancel={close} />
       {finishResult && (
-        <FinishedSheet open={open.sheet === 'finished'} project={finishResult.project} report={finishResult.report} onClose={close} />
+        <FinishedSheet
+          open={open.sheet === 'finished'}
+          project={finishResult.project}
+          report={finishResult.report}
+          onClose={close}
+          onAddPhoto={addFinishedPhoto}
+        />
       )}
       <ConfirmSheet
         open={open.sheet === 'reopen'}
@@ -324,9 +338,8 @@ function DeleteProject({ project: p, open, onCancel }: { project: Detail; open: 
       title={`Delete ${p.name}?`}
       message={
         <p>
-          This removes the project{' '}
-          {active ? 'and its items. Fabric set aside for it goes back to being free in your stash.' : 'and its items. Your stash is not changed.'}{' '}
-          This can't be undone.
+          This removes the project, its notes and photos.{' '}
+          {active ? 'Fabric set aside for it goes back to being free in your stash.' : 'Your stash is not changed.'} This can't be undone.
         </p>
       }
       confirmLabel="Delete project"

@@ -1,11 +1,15 @@
 import { useMemo } from 'react'
+import type { UploadStage } from '../../hooks/usePhotos'
 import { formatDay } from '../../lib/dates'
+import { LIMITS } from '../../lib/limits'
+import { photoSrc } from '../../lib/photos'
 import { projectSummaryParts } from '../../lib/projectPage'
 import { PROJECT_TYPES } from '../../lib/projectTypes'
 import { projectSwatches } from '../../lib/swatches'
 import type { ProjectDetail } from '../../types/projects'
-import { CheckIcon, EditIcon } from '../icons'
+import { CameraIcon, CheckIcon, EditIcon } from '../icons'
 import { Patchwork } from '../Patchwork'
+import { PhotoInput } from '../PhotoInput'
 import { StatusPill } from './StatusPill'
 import styles from './ProjectInfo.module.css'
 
@@ -20,21 +24,37 @@ interface ProjectInfoProps {
   onReopen: () => void
   /** A finish or move back is being saved. */
   busy: boolean
+  /** "Add photo" / "Change photo" on the picture: the new photo becomes the main one. */
+  onAddPhoto: (file: File) => void
+  photoStage: UploadStage
 }
 
 const day = (d: string | null) => (d ? formatDay(d, { withYear: true }) : '—')
 
 /** The top of the project page (prototype `.hero` + `.info`): picture, name, status, Start, facts and the summary. */
-export function ProjectInfo({ project: p, onStart, starting, onEdit, onFinish, onReopen, busy }: ProjectInfoProps) {
+export function ProjectInfo({ project: p, onStart, starting, onEdit, onFinish, onReopen, busy, onAddPhoto, photoStage }: ProjectInfoProps) {
   const { swatches, background } = useMemo(() => projectSwatches(p.components), [p.components])
   const type = PROJECT_TYPES[p.type]
   const summary = projectSummaryParts(p)
 
   return (
     <>
-      {/* Photos come in spec 19; until then her fabrics make the picture. */}
+      {/* The main photo, or her fabrics as a patchwork until there is one. */}
       <div className={styles.hero}>
-        <Patchwork swatches={swatches} background={background} cols={8} rows={6} className={styles.patch} />
+        {p.mainImageId ? (
+          <img src={photoSrc(p.mainImageId)} alt={p.name} fetchPriority="high" decoding="async" className={styles.photo} />
+        ) : (
+          <Patchwork swatches={swatches} background={background} cols={8} rows={6} className={styles.patch} />
+        )}
+        {(p.images.length < LIMITS.photosPerProject || photoStage.step !== 'idle') && (
+          <PhotoInput
+            className={`btn ${styles.changePhoto}`}
+            disabled={photoStage.step !== 'idle'}
+            onFile={onAddPhoto}
+          >
+            <CameraIcon /> {photoStage.step === 'idle' ? (p.mainImageId ? 'Change photo' : 'Add photo') : 'Adding photo…'}
+          </PhotoInput>
+        )}
       </div>
       <div className={`card ${styles.info}`}>
         <div className={styles.row}>

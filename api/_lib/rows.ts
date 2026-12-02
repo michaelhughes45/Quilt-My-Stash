@@ -3,7 +3,7 @@ import type { ComponentKey, ProjectType } from '../../src/lib/projectTypes.js'
 import { projectProgress, stillNeedLabels } from '../../src/lib/stash.js'
 import type { Category, CategoryRef, Fabric, FabricKind, QtyUnit } from '../../src/types/fabrics.js'
 import type { Note } from '../../src/types/notes.js'
-import type { Allocation, Project, ProjectComponent, ProjectStatus } from '../../src/types/projects.js'
+import type { Allocation, Project, ProjectComponent, ProjectImage, ProjectStatus } from '../../src/types/projects.js'
 
 /**
  * `numeric` columns arrive from the driver as strings ("1.500"). Convert them here, once, before
@@ -115,6 +115,7 @@ export interface ProjectRow {
   components: ComponentRow[] | null
   /** Every note's text, newest first, for the Projects search. */
   note_text?: string | null
+  main_image_id?: string | null
 }
 
 function toAllocation(row: AllocationRow): Allocation {
@@ -155,6 +156,7 @@ export function toProject(row: ProjectRow): Project {
     progress: projectProgress(components),
     stillNeedLabels: stillNeedLabels(components),
     noteText: row.note_text ?? '',
+    mainImageId: row.main_image_id ?? null,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   }
@@ -175,5 +177,21 @@ export function toNote(row: NoteRow): Note {
     body: row.body,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
+  }
+}
+
+export interface ImageRow {
+  id: string
+  caption: string | null
+  is_completed_photo: boolean
+  created_at: Date | string
+}
+
+export function toImage(row: ImageRow): ProjectImage {
+  return {
+    id: row.id,
+    caption: row.caption,
+    isCompletedPhoto: row.is_completed_photo,
+    createdAt: toIso(row.created_at),
   }
 }

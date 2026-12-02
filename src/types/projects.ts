@@ -48,6 +48,8 @@ export interface Project {
   stillNeedLabels: string[]
   /** Every note's text, newest first, so the Projects search can find words in notes. */
   noteText: string
+  /** The photo shown on the card and at the top of the project page; null = the patchwork picture. */
+  mainImageId: string | null
   createdAt: string
   updatedAt: string
 }
@@ -56,6 +58,17 @@ export interface Project {
 export interface ProjectDetail extends Project {
   /** Each fabric set aside for this project, with its stash totals (spoken for across all projects). */
   fabrics: Fabric[]
+  /** Its photos, oldest first. Each is loaded from `photoSrc(id)`. */
+  images: ProjectImage[]
+}
+
+/** One photo of a project. The file itself stays in the private Blob store. */
+export interface ProjectImage {
+  id: string
+  caption: string | null
+  /** Added from "Add a photo of the finished quilt?" */
+  isCompletedPhoto: boolean
+  createdAt: string
 }
 
 /** One line of "What changed in your stash" after Finish. */

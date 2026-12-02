@@ -5,8 +5,10 @@ import { A1, F1, happyDb, P1, projectRow, SQL } from './projectFixtures.js'
 vi.mock('../_lib/env.js', async () => (await import('./helpers.js')).mockEnvModule())
 vi.mock('../_lib/auth.js', async () => (await import('./helpers.js')).mockAuthModule())
 vi.mock('../_lib/db.js', async (importOriginal) => (await import('./helpers.js')).mockDbModule(importOriginal))
+vi.mock('../_lib/blob.js', () => ({ listBlobPaths: vi.fn(async () => []), deleteBlobs: vi.fn(async () => {}) }))
 
 const { default: handler } = await import('../projects.js')
+const blob = await import('../_lib/blob.js')
 
 const send = (path: string, options?: Parameters<typeof apiRequest>[1]) => handler.fetch(apiRequest(path, options))
 
@@ -189,6 +191,8 @@ describe('PUT: status and automatic dates', () => {
 })
 
 describe('DELETE', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('deletes her project (items and assignments go with it)', async () => {
     const res = await send(`/api/projects?id=${P1}`, { method: 'DELETE', body: {} })
     expect(res.status).toBe(200)
@@ -196,9 +200,29 @@ describe('DELETE', () => {
     expect(fake.callsTo(SQL.deleteProject)[0].params).toEqual([P1, MOM])
   })
 
-  it('another user’s project → 404', async () => {
-    fake.on(SQL.deleteProject, [])
+  it('another user’s project → 404, and its photo files are never touched', async () => {
+    fake.on(SQL.ownProject, [])
     expect((await send(`/api/projects?id=${P1}`, { method: 'DELETE', body: {} })).status).toBe(404)
+    expect(blob.listBlobPaths).not.toHaveBeenCalled()
+    expect(fake.callsTo(SQL.deleteProject)).toHaveLength(0)
+  })
+
+  it('deletes every file in the project’s folder first, then the project', async () => {
+    const files = [`projects/${P1}/photo-abc.jpg`, `projects/${P1}/photo-never-saved.jpg`]
+    vi.mocked(blob.listBlobPaths).mockResolvedValueOnce(files)
+    expect((await send(`/api/projects?id=${P1}`, { method: 'DELETE', body: {} })).status).toBe(200)
+    expect(blob.listBlobPaths).toHaveBeenCalledWith(`projects/${P1}/`)
+    expect(blob.deleteBlobs).toHaveBeenCalledWith(files)
+    expect(fake.callsTo(SQL.deleteProject)).toHaveLength(1)
+  })
+
+  it('when the files can’t be deleted, the project stays and she gets a plain message', async () => {
+    vi.mocked(blob.deleteBlobs).mockRejectedValueOnce(new Error('store down'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await send(`/api/projects?id=${P1}`, { method: 'DELETE', body: {} })
+    expect(res.status).toBe(502)
+    expect((await readBody(res)).error).toMatch(/project is still here/)
+    expect(fake.callsTo(SQL.deleteProject)).toHaveLength(0)
   })
 })
 

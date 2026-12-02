@@ -8,7 +8,7 @@ import type { FinishResult, Project, ProjectDetail, ProjectStatus } from '../../
 import { isForeignKeyViolation, isUniqueViolation, type Db } from './db.js'
 import { listFabricsByIds } from './fabricQueries.js'
 import { HttpError } from './http.js'
-import { toProject, toQty, type ProjectRow } from './rows.js'
+import { toImage, toProject, toQty, type ImageRow, type ProjectRow } from './rows.js'
 
 // Every query is scoped by the session's user id, never one from the request. Items and
 // fabric assignments are owned through their project: each lookup joins projects and checks user_id.
@@ -22,7 +22,7 @@ const FINISHED =
 const SELECT_PROJECT = `
   select p.id, p.name, p.type, p.status, p.finished_size, p.block_size,
          p.date_started::text as date_started, p.date_finished::text as date_finished,
-         p.created_at, p.updated_at,
+         p.created_at, p.updated_at, p.main_image_id,
          coalesce(
            (select json_agg(json_build_object(
                      'id', c.id, 'component', c.component, 'label', c.label, 'required', c.required,
@@ -65,7 +65,15 @@ export async function getProject(db: Db, userId: string, id: string): Promise<Pr
   if (!row) throw new HttpError(404, PROJECT_NOT_FOUND)
   const project = toProject(row)
   const fabricIds = project.components.flatMap((c) => c.allocations.flatMap((a) => (a.fabricId ? [a.fabricId] : [])))
-  return { ...project, fabrics: await listFabricsByIds(db, userId, [...new Set(fabricIds)]) }
+  const fabrics = await listFabricsByIds(db, userId, [...new Set(fabricIds)])
+  const images = await db<ImageRow>(
+    `select id, caption, is_completed_photo, created_at
+       from project_images
+      where project_id = $1
+      order by created_at, id`,
+    [id],
+  )
+  return { ...project, fabrics, images: images.map(toImage) }
 }
 
 async function insertComponents(db: Db, projectId: string, type: ProjectType, components: ComponentInput[], firstSort: number) {
@@ -135,7 +143,16 @@ export async function updateProject(db: Db, userId: string, id: string, input: P
   return getProject(db, userId, id)
 }
 
-/** Deletes a project; its items and fabric assignments go with it (so its spoken-for fabric is free again). */
+/** 404 unless the project exists and is hers. */
+export async function requireOwnProject(db: Db, userId: string, id: string): Promise<void> {
+  const [row] = await db('select id from projects where id = $1 and user_id = $2', [id, userId])
+  if (!row) throw new HttpError(404, PROJECT_NOT_FOUND)
+}
+
+/**
+ * Deletes a project; its items, fabric assignments, notes and photo rows go with it (so its
+ * spoken-for fabric is free again). Its photo files are deleted first, in `api/projects.ts`.
+ */
 export async function deleteProject(db: Db, userId: string, id: string): Promise<void> {
   const deleted = await db('delete from projects where id = $1 and user_id = $2 returning id', [id, userId])
   if (deleted.length === 0) throw new HttpError(404, PROJECT_NOT_FOUND)

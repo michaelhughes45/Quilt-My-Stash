@@ -166,11 +166,3 @@
   overflow-wrap: anywhere;
 }
 
-/* A placeholder for photos and notes until their specs. */
-.later {
-  padding: 18px 14px;
-  background: var(--surface);
-  border: 1px dashed var(--line);
-  border-radius: var(--r);
-  color: var(--muted);
-}

@@ -21,10 +21,23 @@
   border-color: var(--accent);
 }
 
-/* No photo yet: a short patchwork strip (photos, spec 19, are 16:9). */
+/* No photo yet: a short patchwork strip. A main photo is 16:9 (prototype .pimg). */
 .picture {
   height: 104px;
   background: var(--surface-2);
+}
+
+.withPhoto {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.withPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .body {

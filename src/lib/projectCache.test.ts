@@ -34,6 +34,8 @@ function project(): ProjectDetail {
     status: 'in_progress',
     finishedSize: '60 x 72',
     blockSize: null,
+    mainImageId: null,
+    images: [],
     dateStarted: '2026-11-01',
     dateFinished: null,
     createdAt: '',
