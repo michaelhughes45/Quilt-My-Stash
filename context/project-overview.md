@@ -469,7 +469,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 - [x] `15-new-project-form-spec`: type dropdown + component checklist
 - [x] `16-project-page-spec`: info, still needed / already have, `FabricPicker`, edit items
 - [x] `17-finish-project-spec`: deduction transaction and report
-- [ ] `18-project-notes-spec`: notes list
+- [x] `18-project-notes-spec`: notes list
 - [ ] `19-project-photos-spec`: Blob uploads, main photo, finished photo
 
 ### 🟣 Phase 4 — Shop and launch
