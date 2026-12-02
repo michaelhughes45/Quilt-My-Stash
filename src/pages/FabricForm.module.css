@@ -68,3 +68,10 @@
   align-items: flex-start;
   gap: 10px;
 }
+
+/* "This will be set aside for backing in Sunrise Lap Quilt." above a fabric added from the shopping list. */
+.forItem {
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  font-weight: 700;
+}

@@ -1,0 +1,161 @@
+/* The shopping list (prototype .shopgroup / .shopitem / .match / .shortlist): big rows for one hand in a shop. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The project's name, status and "Goes with" on a solid panel over the quilt photo. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+}
+
+.name {
+  font-size: 20px;
+}
+
+.name a {
+  color: var(--fg);
+}
+
+.headNote {
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.goesWith {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+/* The whole row is the tap target for the tick box, at least 56px tall. */
+.tick {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+
+.short .tick {
+  cursor: default;
+}
+
+.tick input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--good);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.amount,
+.more {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.unset {
+  color: var(--muted);
+}
+
+.more {
+  color: var(--warn);
+}
+
+.hint {
+  width: 100%;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Ticked: struck through and muted, with "Add it to my stash" under it. */
+.done .text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.add {
+  margin: 0 0 12px 40px;
+}
+
+.short {
+  border-color: var(--warn);
+}
+
+/* Loose words sit on a panel over the quilt photo. */
+.footnote {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--muted);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}

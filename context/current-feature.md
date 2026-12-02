@@ -1,18 +1,38 @@
-# Current Feature
+# Current Feature: Shopping List
 
-<!-- Feature name and short description -->
+`/shopping`: every item across planned and in-progress projects that still needs fabric, for one-handed use in a fabric shop (spec `20-shopping-list-spec`).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Computed in the browser from the cached `useProjects()` (and `useFabrics()`) data, no new endpoint, so it will open offline once spec 21 is in. The project list already carries items and allocations (spec 13); extend `/api/projects` only if something is missing.
+- `shoppingList(projects, fabrics)` in `src/lib/stash.ts` (pure, tested): grouped by project (name, type, status), lines like "Backing: 1 ½ yd" or "Binding: amount not set"; finished projects left out; partly covered items show only the missing amount.
+- A **"Your stash is short"** group: fabrics spoken for more than she has ("Red gingham: ¼ yd more, set aside for Table Runner and Christmas Pillow"). No cross-project totals.
+- Each project heading (on a solid panel) links to its page and shows **"Goes with"** swatches of the fabric already set aside (background first, up to 6).
+- Size hints: backing "For a 60" x 72" quilt." (+ "Wide backing saves piecing." when wider than 42"), binding "To bind a …", batting "To fit …".
+- Subtitle counts what's left ("6 things to pick up…").
+- Big rows (≥ 56px) with a tick box; ticks saved on the device only (localStorage, keyed by item id, dropped once the item is covered) via `useShoppingTicks`; a "Clear ticks" button.
+- A ticked item shows **"Add it to my stash"**: opens `/stash/new` filled in (yardage or precut from the unit, description "Backing for Sunrise Lap Quilt", the missing amount) with the note "This will be set aside for backing in Sunrise Lap Quilt." Saving adds the fabric, then sets `min(qty, still need)` aside for that item, clears the tick and returns to `/shopping` with "Added, and set aside for …". (Offline disabling comes with spec 21.)
+- Empty state: "Nothing to buy. Every project has its fabric."
+- Triangles quilt background (already mapped for `/shopping` in `pagePhotos.ts`).
+- Unit tests (finished excluded, partly covered, blank amounts, short group amounts, size hints); browser check with the demo user at 375px, light and dark; ticks survive reload; assigning fabric removes the line; `npm test`, `npm run build` pass.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype:** `pageShopping()` in `prototype/sewing-stash.html` (around line 1339), the `shopTick` handler, and `shopAdd` (around line 1556) for the pre-filled fabric form (`ui.form.assignTo = {pid, kid}`; batting also pre-fills fabric type "Batting").
+- **Differences between the spec and the prototype to settle while building:**
+  - The prototype leaves out items with no amount (`qtyNeeded > 0`); the spec lists them as "Binding: amount not set". Follow the spec.
+  - The prototype's empty state is "Nothing to buy" / "All your active projects have their fabric."; the spec says "Nothing to buy. Every project has its fabric." Follow the spec.
+  - The prototype's pre-filled description is "Backing for Sunrise Lap Quilt" (component label + " for " + project name); matches the spec.
+  - The prototype's footnote: "Ticks are kept on this phone. When you've bought something, tap "Add it to my stash" and it's set aside for that project too." Keep it.
+- **Reuse:** `stillNeed` / `hasAmount` / `isCovered` / `SHOWS_AS_ZERO` in `stash.ts`; `projectSwatches()` in `swatches.ts` (already puts the background first); `formatQtyUnit` / `unitFor` in `fractions.ts`; `fabricLabel` / `fabricQty` in `fabricText.ts`; `StatusPill`, `PageHeading`, `Swatch`; `useAssignFabric` (or the plain allocations call) for setting the new fabric aside; `stashReturn.ts`-style router state for carrying the "set aside for" target through `/stash/new`.
+- "Add it to my stash" is two requests in a row (POST `/api/fabrics`, then POST `/api/allocations`); if the second fails, the fabric is still added and she should be told it wasn't set aside. A precut fabric needs whole packs, so round the default up for precut items.
+- Size hint "wider than 42"" reads the first number of `finishedSize` (prototype `parseFloat`).
+- Offline (spec 21) disables "Add it to my stash" with the offline reason; not part of this spec's build beyond leaving room for it.
+- Spec 13 left open: "Has some free" can match 0.001 left from thirds; the short group should use the same `overCommitted` / short logic as the stash so the numbers agree.
 
 ## History
 
