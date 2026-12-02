@@ -10,9 +10,11 @@ import { QtyInput } from '../components/QtyInput'
 import { FabricUsedIn } from '../components/stash/FabricUsedIn'
 import { KindToggle } from '../components/stash/KindToggle'
 import { useCategories } from '../hooks/useCategories'
-import { useDeleteFabric, useSaveFabric } from '../hooks/useFabricMutations'
+import { useAddFabricForItem, useDeleteFabric, useSaveFabric } from '../hooks/useFabricMutations'
 import { useFabrics } from '../hooks/useFabrics'
 import { useForm } from '../hooks/useForm'
+import { useProjects } from '../hooks/useProjects'
+import { forgetShoppingTick } from '../hooks/useShoppingTicks'
 import { useToast } from '../hooks/useToast'
 import { ApiError } from '../lib/api'
 import { localToday } from '../lib/dates'
@@ -20,9 +22,11 @@ import { draftFromFabric, draftToInput, newFabricDraft, switchKind, type FabricD
 import { CUSTOM_PRECUT, FABRIC_TYPES, PRECUT_TYPES } from '../lib/fabricOptions'
 import { fabricTitle } from '../lib/fabricText'
 import { errorsFromApi } from '../lib/formErrors'
+import { findTarget, shoppingDraft, shoppingSetAsideQty, shoppingTarget, targetWords, type ShoppingTarget } from '../lib/shopping'
 import { stashPath } from '../lib/stashReturn'
 import { fabricSchema } from '../lib/validations/fabrics'
 import type { Fabric } from '../types/fabrics'
+import type { Project, ProjectComponent } from '../types/projects'
 import styles from './FabricForm.module.css'
 
 type Form = ReturnType<typeof useForm<typeof fabricSchema>>
@@ -35,19 +39,47 @@ const FIELD_FOR: Partial<Record<keyof FabricDraft, string>> = {
   qtyText: 'qty',
 }
 
+const SHOPPING = '/shopping'
+
 function BackLink({ to }: { to: string }) {
   return (
     <Link to={to} className={styles.back}>
-      <BackIcon /> Stash
+      <BackIcon /> {to === SHOPPING ? 'Shopping list' : 'Stash'}
     </Link>
   )
+}
+
+/** The project item a new fabric is bought for, from the shopping list's "Add it to my stash". */
+interface ForItem {
+  project: Project
+  component: ProjectComponent
 }
 
 /** `/stash/new` and `/stash/:id`: add, edit and delete a fabric (prototype `pageFabric`). */
 export default function FabricForm() {
   const { id } = useParams()
-  const back = stashPath(useLocation().state)
+  const { state } = useLocation()
+  const target = id ? null : shoppingTarget(state)
+  if (target) return <AddForItem target={target} />
+  const back = stashPath(state)
   return id ? <EditFabric id={id} back={back} /> : <FabricEditor back={back} />
+}
+
+/** Add fabric from the shopping list: filled in for the item, set aside for it, then back to the list. */
+function AddForItem({ target }: { target: ShoppingTarget }) {
+  const { data: projects, isPending } = useProjects()
+  if (isPending)
+    return (
+      <>
+        <BackLink to={SHOPPING} />
+        <p className="muted card" role="status">
+          Getting your projects…
+        </p>
+      </>
+    )
+  // The item may be gone or finished meanwhile: then it's a plain Add fabric that goes back to the list.
+  const forItem = findTarget(projects, target)
+  return <FabricEditor key={forItem?.component.id ?? 'plain'} back={SHOPPING} forItem={forItem ?? undefined} />
 }
 
 function EditFabric({ id, back }: { id: string; back: string }) {
@@ -91,10 +123,18 @@ function EditFabric({ id, back }: { id: string; back: string }) {
   )
 }
 
-function FabricEditor({ fabric, back }: { fabric?: Fabric; back: string }) {
-  const [draft, setDraft] = useState(() => (fabric ? draftFromFabric(fabric) : newFabricDraft(localToday())))
+function startDraft(fabric: Fabric | undefined, forItem: ForItem | undefined): FabricDraft {
+  if (fabric) return draftFromFabric(fabric)
+  const draft = newFabricDraft(localToday())
+  return forItem ? shoppingDraft(draft, forItem.project, forItem.component) : draft
+}
+
+function FabricEditor({ fabric, back, forItem }: { fabric?: Fabric; back: string; forItem?: ForItem }) {
+  const [draft, setDraft] = useState(() => startDraft(fabric, forItem))
   const form = useForm(fabricSchema)
   const save = useSaveFabric(fabric?.id)
+  const addForItem = useAddFabricForItem(forItem?.component.id ?? '')
+  const saving = save.isPending || addForItem.isPending
   const navigate = useNavigate()
   const toast = useToast()
   const categories = useCategories()
@@ -113,18 +153,40 @@ function FabricEditor({ fabric, back }: { fabric?: Fabric; back: string }) {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (save.isPending) return
+    if (saving) return
     const input = form.validate({ ...draftToInput(draft), today: localToday() })
     if (!input) return
+    const onError = (err: Error) => {
+      if (err instanceof ApiError && err.fieldErrors) form.showErrors(errorsFromApi(err.fieldErrors))
+      toast(err.message)
+    }
+    if (forItem) {
+      const { project, component } = forItem
+      addForItem.mutate(
+        { input, setAsideQty: (f) => shoppingSetAsideQty(f, component) },
+        {
+          onSuccess: ({ detail, failed }) => {
+            forgetShoppingTick(component.id)
+            toast(
+              detail
+                ? `Added, and set aside for ${targetWords(project, component)}`
+                : failed
+                  ? `Added to your stash, but it wasn't set aside. Open ${project.name} to set it aside.`
+                  : 'Added to your stash',
+            )
+            navigate(back, { replace: true })
+          },
+          onError,
+        },
+      )
+      return
+    }
     save.mutate(input, {
       onSuccess: () => {
         toast(isNew ? 'Added to your stash' : 'Saved')
         navigate(back, { replace: true })
       },
-      onError: (err) => {
-        if (err instanceof ApiError && err.fieldErrors) form.showErrors(errorsFromApi(err.fieldErrors))
-        toast(err.message)
-      },
+      onError,
     })
   }
 
@@ -132,6 +194,7 @@ function FabricEditor({ fabric, back }: { fabric?: Fabric; back: string }) {
     <>
       <BackLink to={back} />
       <PageHeading title={fabric ? fabricTitle(fabric) : 'Add fabric'} />
+      {forItem && <p className={`card ${styles.forItem}`}>This will be set aside for {targetWords(forItem.project, forItem.component)}.</p>}
       <form ref={form.formRef} className={styles.form} onSubmit={onSubmit} autoComplete="off" noValidate>
         <KindToggle value={draft.kind} onChange={changeKind} />
         {draft.kind === 'precut' ? (
@@ -174,8 +237,8 @@ function FabricEditor({ fabric, back }: { fabric?: Fabric; back: string }) {
         </div>
         {fabric && <FabricUsedIn fabric={fabric} />}
         <div className={styles.buttons}>
-          <button type="submit" className={`btn primary ${styles.save}`} disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : isNew ? 'Add to stash' : 'Save changes'}
+          <button type="submit" className={`btn primary ${styles.save}`} disabled={saving}>
+            {saving ? 'Saving…' : isNew ? 'Add to stash' : 'Save changes'}
           </button>
           <Link to={back} className="btn">
             Cancel
