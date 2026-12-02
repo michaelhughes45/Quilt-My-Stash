@@ -8,6 +8,8 @@ interface ConfirmSheetProps {
   /** Plain words: what will happen. A string or a few short paragraphs. */
   message: ReactNode
   confirmLabel: string
+  /** The safe button's words. */
+  cancelLabel?: string
   onConfirm: () => void
   /** Cancel, Escape, back or a tap outside. */
   onCancel: () => void
@@ -22,6 +24,7 @@ export function ConfirmSheet({
   title,
   message,
   confirmLabel,
+  cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
   tone = 'primary',
@@ -44,7 +47,7 @@ export function ConfirmSheet({
           {confirmLabel}
         </button>
         <button type="button" className="btn" onClick={onCancel} data-autofocus={safeFirst ? true : undefined}>
-          Cancel
+          {cancelLabel}
         </button>
       </div>
     </Sheet>

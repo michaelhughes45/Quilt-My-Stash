@@ -1,18 +1,30 @@
-# Current Feature
+# Current Feature: New Project Form
 
-<!-- Feature name and short description -->
+`/projects/new`: pick the type from a dropdown and fill in every item for that type as a checklist with amounts (spec `15-new-project-form-spec`).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- Name, type dropdown (`PROJECT_TYPES`), finished size (required), block size (only for types that allow it).
+- Picking a type lists every item in `templateFor(type)`: required ones ticked and locked (with "Needed" text), optional ones unticked. Each ticked item has an amount (`QtyInput`, blank allowed) and a unit select (default from `COMPONENTS`).
+- Types that allow "other" show "+ Add another item" (named rows, removable).
+- Changing type keeps amounts for items the new type also has.
+- Save → `POST /api/projects` → the new project page (`/projects/:id`); status Planned.
+- Validation errors inline (under each field, focus on the first bad one); leaving with changes asks in a `ConfirmSheet`.
+- Files: `src/pages/NewProject.tsx`; `src/components/projects/ComponentChecklist.tsx`, `ComponentRow.tsx`, `UnitSelect.tsx` (+ CSS Modules); form schema in `src/lib/validations/projects.ts` shared with the API.
+- Testing: each type shows the right checklist (quilt, runner, pillow, bag with zipper and other rows, Other with all optional); create a quilt with blank amounts and its required items exist on the project page; 375px, light and dark, keyboard only; `npm test`, `npm run lint`, `npm run build` pass.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype:** `pageNewProject()` with `newProjectForm()` / `npTemplate()` in `prototype/sewing-stash.html` (around line 1208); `PLAN.md` "New project form".
+- Already in place from spec 13: `projectCreateSchema` / `componentInputSchema` in `src/lib/validations/projects.ts`, `templateFor`, `componentRule`, `isRepeatable`, `templateProblems` in `src/lib/projectTypes.ts`, and `POST /api/projects` (500-project limit, required items checked, duplicate / disallowed items refused). Reuse them; add only a form-side draft helper (typed amount text → input) with tests, like `fabricDraft.ts`.
+- Reuse from earlier specs: `useForm` (`src/hooks/useForm.ts`), `QtyInput`, `ConfirmSheet`, `PageHeading`, `useToast`, `formErrors.ts`, back-link pill from the fabric form. Invalidate `projects` after save; put the answer in the `project(id)` cache.
+- The project page itself is spec 16, so `/projects/:id` is still a placeholder: checking "required items exist on the project page" may need the API response or the database until then.
+- Leaving with changes: React Router's `useBlocker` for in-app navigation (check the installed React Router 8 docs first); a browser reload/close can only use `beforeunload`.
+- Open from spec 13: whether an item's unit should limit which fabric kind can be assigned. That's for the picker in spec 16, not this form.
 
 ## History
 
