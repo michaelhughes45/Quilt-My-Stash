@@ -1,0 +1,176 @@
+/* The project page's sections (prototype .section / .sechead), with the heading on a solid panel over the quilt photo. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+}
+
+.count {
+  color: var(--muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Loose words in a section ("Nothing picked from your stash yet.") sit on a panel too. */
+.note {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--muted);
+}
+
+/*
+ * Each box: a full border plus a small square marker and words (never a coloured bar down one side).
+ * Still needed: amber border, dashed amber square. Already have: line border, solid green square;
+ * amber border, tint and square when one of its fabrics is short.
+ */
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.need {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--warn);
+}
+
+.short {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.what {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.label::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 2px;
+  vertical-align: 1px;
+}
+
+.need .label::before {
+  border: 2px dashed var(--warn);
+}
+
+.have .label::before {
+  background: var(--good);
+}
+
+.short .label::before {
+  background: var(--warn);
+}
+
+.part {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.detail {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.amount {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+/* Prototype .alloc: one fabric set aside for the item. */
+.alloc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allocs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.al {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.al a {
+  color: var(--fg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.al small {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.al .shortnote {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.fabricName {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* A placeholder for photos and notes until their specs. */
+.later {
+  padding: 18px 14px;
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--r);
+  color: var(--muted);
+}

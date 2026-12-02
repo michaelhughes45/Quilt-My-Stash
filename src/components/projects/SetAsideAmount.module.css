@@ -1,0 +1,26 @@
+.amount {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Amber words, not colour alone: the sentence says what it means. */
+.warning {
+  padding: 10px 12px;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn);
+  border-radius: var(--r);
+  color: var(--fg);
+  font-weight: 700;
+}

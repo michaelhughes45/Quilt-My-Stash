@@ -1,0 +1,43 @@
+/* Prototype .erow */
+.row {
+  gap: 10px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.what small {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.row :global(.err) {
+  font-size: 16px;
+}
+
+.add {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+/* No tick box to line up with here, so no indent. */
+.row .controls {
+  padding-left: 0;
+}

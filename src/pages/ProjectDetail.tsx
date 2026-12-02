@@ -1,5 +1,270 @@
-import { PlaceholderPage } from '../components/layout/PlaceholderPage'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { ConfirmSheet } from '../components/ConfirmSheet'
+import { FabricPicker } from '../components/FabricPicker'
+import { BackIcon } from '../components/icons'
+import { AlreadyHaveList, FabricUsedList } from '../components/projects/AlreadyHaveList'
+import { ChangeAmountSheet } from '../components/projects/ChangeAmountSheet'
+import { EditItems } from '../components/projects/EditItems'
+import { InfoSheet } from '../components/projects/InfoSheet'
+import { ProjectInfo } from '../components/projects/ProjectInfo'
+import itemStyles from '../components/projects/ProjectItems.module.css'
+import { StillNeededList } from '../components/projects/StillNeededList'
+import { failedMessage, newTempId, useAssignFabric } from '../hooks/useAssignFabric'
+import { useFabrics } from '../hooks/useFabrics'
+import { useProject } from '../hooks/useProject'
+import { useDeleteProject, useUpdateProject } from '../hooks/useProjectMutations'
+import { useToast } from '../hooks/useToast'
+import { ApiError } from '../lib/api'
+import { formatDay, localToday } from '../lib/dates'
+import { fabricTitle } from '../lib/fabricText'
+import { setAsideToast } from '../lib/projectPage'
+import type { Fabric } from '../types/fabrics'
+import type { Allocation, ProjectComponent, ProjectDetail as Detail } from '../types/projects'
+import styles from './ProjectDetail.module.css'
 
+function BackLink() {
+  return (
+    <Link to="/projects" className={styles.back}>
+      <BackIcon /> Projects
+    </Link>
+  )
+}
+
+/** `/projects/:id`: the project's info, what it still needs and the fabric set aside for it (prototype `pageProject`). */
 export default function ProjectDetail() {
-  return <PlaceholderPage title="Project" />
+  const { id = '' } = useParams()
+  const { data: project, isPending, isError, error, refetch, isFetching } = useProject(id)
+
+  if (project) return <ProjectPage key={project.id} project={project} />
+
+  let body
+  if (isPending) body = <p className="muted card" role="status">Getting your project…</p>
+  else if (isError && error instanceof ApiError && error.status === 404)
+    body = (
+      <div className="empty">
+        <h2>We couldn't find that project</h2>
+        <p className="muted">It may have been deleted.</p>
+        <Link to="/projects" className="btn">
+          Back to projects
+        </Link>
+      </div>
+    )
+  else
+    body = (
+      <div className={`card ${styles.problem}`} role="alert">
+        <h2>We couldn't load this project</h2>
+        <p>{error?.message}</p>
+        <button type="button" className="btn" onClick={() => refetch()} disabled={isFetching}>
+          {isFetching ? 'Trying…' : 'Try again'}
+        </button>
+      </div>
+    )
+
+  return (
+    <>
+      <BackLink />
+      {body}
+    </>
+  )
+}
+
+/** Which sheet is open. Each opening gets a new `session`, so the sheet starts fresh. */
+type Open =
+  | { sheet: 'none' }
+  | { sheet: 'pick'; itemId: string; session: number }
+  | { sheet: 'change'; itemId: string; allocationId: string; session: number }
+  | { sheet: 'info' }
+  | { sheet: 'delete' }
+
+let sessions = 0
+
+/** Once a sheet has handed focus back, move it to a heading (the button that opened the sheet may be gone). */
+function focusAfterClose(headingId: string) {
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(headingId)?.focus()))
+}
+
+function ProjectPage({ project: p }: { project: Detail }) {
+  const [open, setOpen] = useState<Open>({ sheet: 'none' })
+  // Remember the last item / allocation shown, so a sheet keeps its words while it closes.
+  const [lastPick, setLastPick] = useState<Extract<Open, { sheet: 'pick' }> | null>(null)
+  const [lastChange, setLastChange] = useState<Extract<Open, { sheet: 'change' }> | null>(null)
+  const [editing, setEditing] = useState(false)
+  const stash = useFabrics()
+  const assign = useAssignFabric(p.id)
+  const start = useUpdateProject(p.id)
+  const toast = useToast()
+  const finished = p.status === 'finished'
+
+  // The project's own copy of each fabric first (it's what the server said with the project), then the stash's.
+  const fabrics = useMemo(() => {
+    const map = new Map<string, Fabric>()
+    for (const f of stash.data ?? []) map.set(f.id, f)
+    for (const f of p.fabrics) map.set(f.id, f)
+    return map
+  }, [p.fabrics, stash.data])
+
+  const close = () => setOpen({ sheet: 'none' })
+
+  function pick(item: ProjectComponent) {
+    const next = { sheet: 'pick', itemId: item.id, session: ++sessions } as const
+    setLastPick(next)
+    setOpen(next)
+  }
+
+  function change(item: ProjectComponent, allocation: Allocation) {
+    const next = { sheet: 'change', itemId: item.id, allocationId: allocation.id, session: ++sessions } as const
+    setLastChange(next)
+    setOpen(next)
+  }
+
+  function onAssign(item: ProjectComponent, fabric: Fabric, qty: number) {
+    close()
+    // The item may be covered now, so its "Pick from stash" button is gone: go to where the fabric shows.
+    focusAfterClose('already-have')
+    toast(setAsideToast(fabric, fabricTitle(fabric), qty))
+    assign.mutate(
+      { type: 'add', componentId: item.id, fabricId: fabric.id, qty, tempId: newTempId() },
+      { onError: (err) => toast(failedMessage(err)) },
+    )
+  }
+
+  function onSaveAmount(allocationId: string, qty: number) {
+    close()
+    toast('Saved')
+    assign.mutate({ type: 'set', allocationId, qty }, { onError: (err) => toast(failedMessage(err)) })
+  }
+
+  function onPutBack(allocationId: string) {
+    close()
+    focusAfterClose('still-needed')
+    toast('Moved back to Still needed')
+    assign.mutate({ type: 'remove', allocationId }, { onError: (err) => toast(failedMessage(err)) })
+  }
+
+  function onStart() {
+    const today = localToday()
+    start.mutate(
+      {
+        name: p.name,
+        type: p.type,
+        finishedSize: p.finishedSize,
+        blockSize: p.blockSize,
+        status: 'in_progress',
+        dateStarted: null,
+        dateFinished: null,
+        today,
+      },
+      { onSuccess: () => toast(`Started today, ${formatDay(today)}`), onError: (err) => toast(err.message) },
+    )
+  }
+
+  const pickItem = lastPick && p.components.find((c) => c.id === lastPick.itemId)
+  const changeItem = lastChange && p.components.find((c) => c.id === lastChange.itemId)
+  const changeAllocation = changeItem?.allocations.find((a) => a.id === lastChange?.allocationId)
+  const changeFabric = changeAllocation?.fabricId ? fabrics.get(changeAllocation.fabricId) : undefined
+
+  let lists
+  if (finished) lists = <FabricUsedList components={p.components} fabrics={fabrics} />
+  else if (editing) lists = <EditItems project={p} onDone={() => setEditing(false)} />
+  else
+    lists = (
+      <>
+        <StillNeededList components={p.components} onEdit={() => setEditing(true)} onPick={pick} />
+        <AlreadyHaveList components={p.components} fabrics={fabrics} onChange={change} />
+      </>
+    )
+
+  return (
+    <>
+      <BackLink />
+      <div className={styles.detail}>
+        <div className={styles.side}>
+          <ProjectInfo project={p} onStart={onStart} starting={start.isPending} onEdit={() => setOpen({ sheet: 'info' })} />
+        </div>
+        <div className={styles.main}>
+          {lists}
+          <section className={itemStyles.section} aria-labelledby="photos">
+            <div className={itemStyles.head}>
+              <h2 id="photos">Photos</h2>
+            </div>
+            <p className={itemStyles.later}>Adding photos is coming soon.</p>
+          </section>
+          <section className={itemStyles.section} aria-labelledby="notes">
+            <div className={itemStyles.head}>
+              <h2 id="notes">Notes</h2>
+            </div>
+            <p className={itemStyles.later}>Notes are coming soon.</p>
+          </section>
+        </div>
+      </div>
+
+      {pickItem && lastPick && (
+        <FabricPicker
+          key={lastPick.session}
+          open={open.sheet === 'pick'}
+          item={pickItem}
+          fabrics={stash.data}
+          loadError={stash.isError && !stash.data ? stash.error.message : null}
+          onClose={close}
+          onAssign={(fabric, qty) => onAssign(pickItem, fabric, qty)}
+        />
+      )}
+      {changeItem && changeAllocation && changeFabric && lastChange && (
+        <ChangeAmountSheet
+          key={lastChange.session}
+          open={open.sheet === 'change'}
+          item={changeItem}
+          allocation={changeAllocation}
+          fabric={changeFabric}
+          onClose={close}
+          onSave={(qty) => onSaveAmount(changeAllocation.id, qty)}
+          onPutBack={() => onPutBack(changeAllocation.id)}
+        />
+      )}
+      <InfoSheet open={open.sheet === 'info'} project={p} onClose={close} onDelete={() => setOpen({ sheet: 'delete' })} />
+      <DeleteProject project={p} open={open.sheet === 'delete'} onCancel={close} />
+    </>
+  )
+}
+
+/** Delete, behind an in-page "Are you sure?" (prototype `askDeleteProject`). */
+function DeleteProject({ project: p, open, onCancel }: { project: Detail; open: boolean; onCancel: () => void }) {
+  const remove = useDeleteProject(p.id)
+  const navigate = useNavigate()
+  const toast = useToast()
+  const active = p.status !== 'finished'
+
+  function confirm() {
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast('Project deleted')
+        navigate('/projects', { replace: true, flushSync: true })
+        remove.forget()
+      },
+      onError: (err) => {
+        onCancel()
+        toast(err.message)
+      },
+    })
+  }
+
+  return (
+    <ConfirmSheet
+      open={open}
+      title={`Delete ${p.name}?`}
+      message={
+        <p>
+          This removes the project{' '}
+          {active ? 'and its items. Fabric set aside for it goes back to being free in your stash.' : 'and its items. Your stash is not changed.'}{' '}
+          This can't be undone.
+        </p>
+      }
+      confirmLabel="Delete project"
+      tone="danger"
+      busy={remove.isPending}
+      onConfirm={confirm}
+      onCancel={onCancel}
+    />
+  )
 }

@@ -1,0 +1,61 @@
+/* Prototype .back, on a pill so it reads over the quilt photo. */
+.back {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: 10px;
+  padding: 0 14px 0 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Prototype .detail: one column on phones; info beside the lists from 900px, staying in view. */
+.detail {
+  display: grid;
+  gap: 18px;
+}
+
+.side,
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side {
+  gap: 16px;
+}
+
+.main {
+  gap: 26px;
+}
+
+@media (min-width: 900px) {
+  .detail {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+
+  .side {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}

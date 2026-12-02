@@ -1,18 +1,35 @@
-# Current Feature
+# Current Feature: Project Page
 
-<!-- Feature name and short description -->
+`/projects/:id`: project info with Start, **Still needed**, **Already have**, editing items and assigning stash fabric with `FabricPicker`. Finish is spec 17; photos and notes are specs 18–19 (placeholders here).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- **Info**: main photo or placeholder, name, type, status, Start button (Planned → In progress), date started / finished (editable), finished and block size, summary ("Needs: 2 ¼ yd backing, binding · Have: 4 of 6 items"). Edit opens an `InfoSheet` (name, sizes, status dropdown, dates).
+- **Still needed**: every item not fully covered with the missing amount ("Backing: need 1 ½ yd more"; blank amounts say "amount not set"). An Edit / "+ Add item" mode adds, removes and changes items and their amounts (template rules apply).
+- **Assign fabric**: "Assign fabric" on an item opens `FabricPicker` (sheet): searchable list of her stash with name, collection and free amount ("short by ¼ yd" when spoken for more than she has), then an amount field (fractions, default = still need). Several fabrics can cover one item. Over-assigning is allowed with a plain warning.
+- **Already have**: covered items with each fabric and amount in the fabric's own words ("2 packs", "1 ½ yd"); change the amount or Unassign (moves back to Still needed). Partly covered items appear in both lists. A short fabric gives its item an amber border and tint and "Your stash is short by ¼ yd. You have ¾ yd, and 1 yd is set aside across your projects." (Still need itself unchanged.)
+- Still needed / Already have boxes: full border (amber / line) plus a small square marker and words, never a coloured bar down one side.
+- Optimistic changes: `useMutation` with `onMutate` (cancel in-flight `project(id)` and `fabrics`, snapshot, write new values), `onError` (restore, "That didn't save. Please try again."), `onSettled` (invalidate `project(id)`, `projects`, `fabrics`).
+- `useProject(id)` on `queryKeys.project(id)`, with `placeholderData` from the matching card in the cached `projects` list so it opens instantly.
+- Delete project behind a `ConfirmSheet`.
+- Not found / another user's id → "We couldn't find that project" with a link to Projects.
+- Files: `src/pages/ProjectDetail.tsx`; `src/components/projects/ProjectInfo.tsx`, `InfoSheet.tsx`, `StillNeededList.tsx`, `AlreadyHaveList.tsx`, `EditItems.tsx`; `src/components/FabricPicker.tsx` (+ CSS Modules); `src/hooks/useProject.ts`, `src/hooks/useAssignFabric.ts`.
+- Testing: over-assign shows "Short by …" on the stash, the amber note on Already have and both project names on the fabric; Start sets today, back to Planned clears it; partly covered item in both lists and Unassign moves it back; with `/api/allocations` blocked, assigning shows then rolls back with the plain message and the stash is left unchanged; 375px and 1280px, light and dark, compared with the prototype; `npm test`, `npm run build` (and `npm run lint`) pass.
 
 ## Notes
 
-<!-- Any extra notes -->
+- **Prototype screen:** `pageProject(id)` in `prototype/sewing-stash.html` (line ~1247), with `pickerSheet()` / `pickRows()` / `pickWarn()` for the fabric picker (~1381–1418) and `ui.editItems` for edit mode. Not found there is "Project not found" + "Back to projects"; the spec's wording ("We couldn't find that project") wins.
+- **Backend is done (spec 13):** `api/projects.ts` (GET `?id=` detail with `fabrics`, PUT with automatic dates, DELETE), `api/components.ts` (items; 50-item limit, template rules, 409 on finished), `api/allocations.ts` (same-fabric adds to the row, capped at 9,999; whole packs for precut fabric). Writes return the whole `ProjectDetail`, so `onSuccess` can drop the answer straight into `project(id)`.
+- Reuse: `src/lib/stash.ts` (`stillNeed`, `isCovered`, `projectProgress`, `stillNeedLabels`), `projectTypes.ts` (`componentRule`, `componentLabel`, `templateProblems`), `projectDates.ts` (`applyStatusChange`, `applyProjectEdit`, `finishedBeforeStarted`), `projectText.ts`, `fabricText.ts`, `fractions.ts` (`formatQtyUnit`), `filters.ts` (`filterFabrics` / search words for the picker), `Patchwork` / `projectSwatches` for the placeholder, `ConfirmSheet`, `Sheet`, `useForm`, `useLeaveGuard`, `StatusPill`, `ProgressBar`, `useProjectMutations.ts` (`useCreateProject` already seeds `project(id)`).
+- **Open from spec 13, decide here with the picker:** whether to block mixing fabric kind and item unit (a yardage fabric on a precut item, or a precut on a yards item). Ask before choosing if the prototype doesn't settle it.
+- Finished projects: the API refuses item/allocation changes with 409, so hide Assign / Edit / Unassign on a finished project (Finish and re-open are spec 17).
+- Status dropdown in the info sheet must not offer Finished (PUT refuses it; Finish is spec 17).
+- Fabric amounts in Already have use the fabric's own unit (packs vs yd), not the item's.
+- Photos (spec 19) and notes (spec 18): leave clear placeholders where the prototype puts them.
 
 ## History
 
