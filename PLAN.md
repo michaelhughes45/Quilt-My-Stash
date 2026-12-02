@@ -85,7 +85,7 @@ Every data table gets a `user_id`, and every API query is scoped to the signed-i
 
 **Backups:** her stash is the whole point, so the Neon `production` branch gets a daily snapshot schedule, and Menu → "Download my stash" saves a spreadsheet (CSV) copy of her fabric and projects she can keep. How to restore is written down in `context/project-overview.md` (Deploying).
 
-**Photos are private by link only:** Blob photo URLs are long and random but not behind sign-in (unless the installed `@vercel/blob` supports private stores, which spec 19 checks). Every photo is re-drawn in the browser before upload, which also removes the phone's location data.
+**Photos are private:** they're kept in a private Blob store and only shown to the signed-in owner, through the app. Every photo is re-drawn in the browser before upload, which also removes the phone's location data.
 
 ## Project layout (new repo at `D:\programming\Projects\Sewing App`)
 The full tree is in `context/project-overview.md` (Project Structure).
@@ -283,7 +283,7 @@ Each step is one or more specs in `context/features/`, built in order with `/fea
 3. **Shell and Welcome**: `07-app-shell` ✅ (header, nav, menu, Appearance, backgrounds, sheets), `08-landing-page` ✅ (bunting hero, "A look inside" cards, install tip).
 4. **Stash**: `09-fabrics-backend` ✅ (fabrics, categories, API, seed), `10-stash-page` ✅ (cards, desktop table, sorting), `11-fabric-form` ✅ (categories, date added), `12-stash-filters` ✅ (`FilterBar`, `filters.ts`).
 5. **Projects**: `13-projects-backend` ✅ (components, allocations, `fabric_summary`, automatic dates), `14-projects-page` ✅ (Ongoing/Finished cards, search), `15-new-project-form` ✅ (type checklist with amounts), `16-project-page` ✅ (allocations, Start), `17-finish-project` ✅ (deduction transaction).
-6. **Notes and photos**: `18-project-notes` ✅, `19-project-photos` (Vercel Blob upload, main photo, finished-project photo prompt).
+6. **Notes and photos**: `18-project-notes` ✅, `19-project-photos` ✅ (Vercel Blob upload, main photo, finished-project photo prompt).
 7. **Shopping and install**: `20-shopping-list`, `21-pwa` (vite-plugin-pwa manifest, icons, `display: standalone`, offline copy of the stash and projects).
 8. **Deploy**: `22-deploy` (Vercel + Neon production, security headers, backups and "Download my stash") and add the site to her phone's home screen.
 

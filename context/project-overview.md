@@ -274,7 +274,7 @@ Vercel Functions  api/*.ts ──► requireUser() ──► Neon Postgres
 2. `@vercel/blob/client` `upload()` asks `/api/upload` for a token (session and project ownership checked), then uploads straight to Blob.
 3. The client saves the returned URL with `POST /api/images`; deleting an image deletes the Blob too, and deleting a project deletes all of its Blobs (`del()` on its `projects/<id>/` files) before the rows.
 4. There is no fallback to uploading the original photo: if resizing fails she gets a plain error. Re-drawing on a canvas strips EXIF, including GPS location.
-5. Blob URLs are public but unguessable (random suffix). Use a private store instead if the installed `@vercel/blob` supports one.
+5. The Blob store is private: photos are never served from Blob URLs, only through `GET /api/images?id=`, which checks the session and ownership.
 
 ### 🚧 Account limits
 
@@ -470,7 +470,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 - [x] `16-project-page-spec`: info, still needed / already have, `FabricPicker`, edit items
 - [x] `17-finish-project-spec`: deduction transaction and report
 - [x] `18-project-notes-spec`: notes list
-- [ ] `19-project-photos-spec`: Blob uploads, main photo, finished photo
+- [x] `19-project-photos-spec`: Blob uploads, main photo, finished photo
 
 ### 🟣 Phase 4 — Shop and launch
 
