@@ -358,7 +358,8 @@ src/
     fractions.ts            # parseQty / formatQty
     projectTypes.ts         # component templates per type
     filters.ts              # pure filter/sort for fabrics & projects
-    stash.ts                # still need / progress / shopping helpers
+    stash.ts                # still need / progress helpers
+    shopping.ts             # shopping list, size hints, "Add it to my stash" pre-fill
     dates.ts                # localToday, formatting
     swatches.ts             # generated swatches + patchwork
     imageResize.ts
@@ -475,7 +476,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 
 ### 🟣 Phase 4 — Shop and launch
 
-- [ ] `20-shopping-list-spec`: everything still needed
+- [x] `20-shopping-list-spec`: everything still needed
 - [ ] `21-pwa-spec`: installable app
 - [ ] `22-deploy-spec`: Vercel + Neon production, her phone's home screen
 

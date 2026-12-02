@@ -284,7 +284,7 @@ Each step is one or more specs in `context/features/`, built in order with `/fea
 4. **Stash**: `09-fabrics-backend` ✅ (fabrics, categories, API, seed), `10-stash-page` ✅ (cards, desktop table, sorting), `11-fabric-form` ✅ (categories, date added), `12-stash-filters` ✅ (`FilterBar`, `filters.ts`).
 5. **Projects**: `13-projects-backend` ✅ (components, allocations, `fabric_summary`, automatic dates), `14-projects-page` ✅ (Ongoing/Finished cards, search), `15-new-project-form` ✅ (type checklist with amounts), `16-project-page` ✅ (allocations, Start), `17-finish-project` ✅ (deduction transaction).
 6. **Notes and photos**: `18-project-notes` ✅, `19-project-photos` ✅ (Vercel Blob upload, main photo, finished-project photo prompt).
-7. **Shopping and install**: `20-shopping-list`, `21-pwa` (vite-plugin-pwa manifest, icons, `display: standalone`, offline copy of the stash and projects).
+7. **Shopping and install**: `20-shopping-list` ✅, `21-pwa` (vite-plugin-pwa manifest, icons, `display: standalone`, offline copy of the stash and projects).
 8. **Deploy**: `22-deploy` (Vercel + Neon production, security headers, backups and "Download my stash") and add the site to her phone's home screen.
 
 ## Verification
