@@ -33,7 +33,12 @@ export const envSchema = z.object({
   // onboarding@resend.dev only delivers to the Resend account owner. Production uses a verified domain.
   EMAIL_FROM: optional(z.string()).transform((v) => v ?? DEFAULT_EMAIL_FROM),
 
-  BLOB_READ_WRITE_TOKEN: optional(z.string()),
+  // Photos (Vercel Blob, private store). The SDK signs in with Vercel's short-lived OIDC token
+  // (VERCEL_OIDC_TOKEN locally; given to each request on Vercel), so no long-lived secret is kept.
+  // Missing store id = photos are switched off.
+  BLOB_STORE_ID: optional(z.string()),
+  // Public key for the upload-finished callback; the SDK wants it even though we don't use one.
+  BLOB_WEBHOOK_PUBLIC_KEY: optional(z.string()),
 })
 
 export type Env = z.infer<typeof envSchema>

@@ -394,7 +394,8 @@ RESEND_API_KEY=
 EMAIL_FROM="Quilt My Stash <onboarding@resend.dev>"   # a verified domain's address in production
 
 # Photos (Vercel Blob)
-BLOB_READ_WRITE_TOKEN=
+BLOB_STORE_ID=            # private store; with Vercel's OIDC token (VERCEL_OIDC_TOKEN in .env.local, automatic on Vercel)
+BLOB_WEBHOOK_PUBLIC_KEY=
 ```
 
 No `VITE_*` variables are needed: the API is same-origin.

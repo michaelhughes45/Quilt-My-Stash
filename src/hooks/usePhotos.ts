@@ -21,7 +21,7 @@ export type UploadStage = { step: 'idle' } | { step: 'preparing' } | { step: 'se
 
 /**
  * Add a photo: shrink it in the browser (`resizePhoto`, which also strips the location), send it
- * straight to the private store with a token from /api/upload, then save it to the project with
+ * straight to the private store with a presigned URL from /api/upload, then save it to the project with
  * POST /api/images. The answer is the whole project, like the other project changes. Every
  * failure has plain words in `error.message` ("We couldn't read that photo…").
  */
@@ -37,8 +37,8 @@ export function usePhotoUpload(projectId: string) {
       let pathname: string
       try {
         // Loaded only when she adds a photo, so it never slows the first page down.
-        const { upload } = await import('@vercel/blob/client')
-        const sent = await upload(photoUploadPath(projectId), jpeg, {
+        const { uploadPresigned } = await import('@vercel/blob/client')
+        const sent = await uploadPresigned(photoUploadPath(projectId), jpeg, {
           access: 'private',
           handleUploadUrl: '/api/upload',
           clientPayload: JSON.stringify({ projectId }),

@@ -4,13 +4,21 @@ import { apiRequest, fake, MOM, readBody } from './helpers.js'
 vi.mock('../_lib/env.js', async () => (await import('./helpers.js')).mockEnvModule())
 vi.mock('../_lib/auth.js', async () => (await import('./helpers.js')).mockAuthModule())
 vi.mock('../_lib/db.js', async (importOriginal) => (await import('./helpers.js')).mockDbModule(importOriginal))
-vi.mock('../_lib/blob.js', () => ({ blobToken: () => 'vercel_blob_rw_store_secret' }))
-// handleUpload as the real one runs it: ask onBeforeGenerateToken, then sign a token with its answer.
+vi.mock('../_lib/blob.js', () => ({ blobStore: () => ({ storeId: 'store_abc' }) }))
+// The signed token records what it was asked for, so the tests can read the limits back.
+vi.mock('@vercel/blob', () => ({
+  issueSignedToken: vi.fn(async (options: unknown) => ({
+    delegationToken: JSON.stringify(options),
+    clientSigningToken: 'k',
+    validUntil: 0,
+  })),
+}))
+// handleUploadPresigned as the real one runs it: ask getSignedToken, then presign with its answer.
 vi.mock('@vercel/blob/client', () => ({
-  handleUpload: vi.fn(async ({ body, onBeforeGenerateToken }) => {
+  handleUploadPresigned: vi.fn(async ({ body, getSignedToken }) => {
     const { pathname, clientPayload, multipart } = body.payload
-    const options = await onBeforeGenerateToken(pathname, clientPayload, multipart)
-    return { type: body.type, clientToken: `token:${JSON.stringify({ pathname, ...options })}` }
+    const { token, urlOptions } = await getSignedToken(pathname, clientPayload, multipart)
+    return { type: body.type, presignedUrlPayload: { token: JSON.parse(token.delegationToken), urlOptions } }
   }),
 }))
 
@@ -27,17 +35,16 @@ const ask = (payload: Record<string, unknown> = {}, options: Parameters<typeof a
     apiRequest('/api/upload', {
       method: 'POST',
       body: {
-        type: 'blob.generate-client-token',
+        type: 'blob.generate-presigned-url',
         payload: { pathname: `projects/${P1}/photo.jpg`, clientPayload: JSON.stringify({ projectId: P1 }), multipart: false, ...payload },
       },
       ...options,
     }),
   )
 
-const tokenOptions = async (res: Response) => {
-  const { clientToken } = (await res.json()) as { clientToken: string }
-  return JSON.parse(clientToken.slice('token:'.length)) as Record<string, unknown>
-}
+const presigned = async (res: Response) =>
+  ((await res.json()) as { presignedUrlPayload: { token: Record<string, unknown>; urlOptions: Record<string, unknown> } })
+    .presignedUrlPayload
 
 beforeEach(() => {
   fake.reset()
@@ -53,25 +60,26 @@ describe('POST /api/upload', () => {
     expect(fake.calls).toHaveLength(0)
   })
 
-  it('gives a short-lived token for one JPEG of at most 2 MB, with a random name, in her project’s folder', async () => {
+  it('gives a short-lived, upload-only URL for one JPEG of at most 2 MB, with a random name, in her project’s folder', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-02T12:00:00Z'))
     const res = await ask()
     vi.useRealTimers()
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toBe('no-store')
-    expect(await tokenOptions(res)).toEqual({
-      pathname: `projects/${P1}/photo.jpg`,
+    const limits = {
       allowedContentTypes: ['image/jpeg'],
       maximumSizeInBytes: 2 * 1024 * 1024,
-      addRandomSuffix: true,
-      allowOverwrite: false,
       validUntil: new Date('2026-12-02T12:05:00Z').getTime(),
+    }
+    expect(await presigned(res)).toEqual({
+      token: { storeId: 'store_abc', pathname: `projects/${P1}/photo.jpg`, operations: ['put'], ...limits },
+      urlOptions: { ...limits, addRandomSuffix: true, allowOverwrite: false },
     })
     expect(fake.callsTo(SQL.project)[0].params).toEqual([P1, MOM])
   })
 
-  it('another user’s project → 404, no token', async () => {
+  it('another user’s project → 404, nothing signed', async () => {
     fake.on(SQL.project, [])
     expect((await ask()).status).toBe(404)
   })
@@ -93,19 +101,20 @@ describe('POST /api/upload', () => {
     expect((await ask(payload)).status).toBe(400)
   })
 
-  it('the upload-finished callback is refused (the browser saves the photo itself)', async () => {
-    const res = await handler.fetch(
-      apiRequest('/api/upload', { method: 'POST', body: { type: 'blob.upload-completed', payload: {} } }),
-    )
+  it.each([
+    ['the upload-finished callback (the browser saves the photo itself)', 'blob.upload-completed'],
+    ['the older client-token request', 'blob.generate-client-token'],
+  ])('%s is refused', async (_, type) => {
+    const res = await handler.fetch(apiRequest('/api/upload', { method: 'POST', body: { type, payload: {} } }))
     expect(res.status).toBe(400)
   })
 
-  it('a token request with no payload → 400, not a crash', async () => {
-    const res = await handler.fetch(apiRequest('/api/upload', { method: 'POST', body: { type: 'blob.generate-client-token' } }))
+  it('a request with no payload → 400, not a crash', async () => {
+    const res = await handler.fetch(apiRequest('/api/upload', { method: 'POST', body: { type: 'blob.generate-presigned-url' } }))
     expect(res.status).toBe(400)
   })
 
-  it('no room for another photo → the plain limit message, no token', async () => {
+  it('no room for another photo → the plain limit message, nothing signed', async () => {
     fake.on(SQL.room, [{ on_project: 30, on_account: 30 }])
     const res = await ask()
     expect(res.status).toBe(400)
