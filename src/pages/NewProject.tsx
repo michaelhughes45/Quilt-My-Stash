@@ -5,9 +5,11 @@ import { ConfirmSheet } from '../components/ConfirmSheet'
 import { FieldError } from '../components/FieldError'
 import { BackIcon } from '../components/icons'
 import { PageHeading } from '../components/layout/PageHeading'
+import { NeedsConnection } from '../components/OfflineBanner'
 import { ComponentChecklist } from '../components/projects/ComponentChecklist'
 import { useForm } from '../hooks/useForm'
 import { useLeaveGuard } from '../hooks/useLeaveGuard'
+import { useOnline } from '../hooks/useOnline'
 import { useCreateProject } from '../hooks/useProjectMutations'
 import { useToast } from '../hooks/useToast'
 import { ApiError } from '../lib/api'
@@ -45,6 +47,7 @@ export default function NewProject() {
   const [draft, setDraft] = useState(newProjectDraft)
   const form = useForm(projectCreateSchema)
   const create = useCreateProject()
+  const online = useOnline()
   const navigate = useNavigate()
   const toast = useToast()
   const guard = useLeaveGuard(isDraftChanged(draft))
@@ -151,13 +154,14 @@ export default function NewProject() {
           onRemoveOther={(key) => change((d) => removeOther(d, key), 'components')}
         />
         <div className={styles.buttons}>
-          <button type="submit" className={`btn primary ${styles.save}`} disabled={create.isPending}>
+          <button type="submit" className={`btn primary ${styles.save}`} disabled={create.isPending || !online}>
             {create.isPending ? 'Creating…' : 'Create project'}
           </button>
           <Link to="/projects" className="btn">
             Cancel
           </Link>
         </div>
+        <NeedsConnection />
       </form>
       <ConfirmSheet
         open={guard.asking}

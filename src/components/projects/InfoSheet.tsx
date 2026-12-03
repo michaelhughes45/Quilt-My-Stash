@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useForm } from '../../hooks/useForm'
+import { useOnline } from '../../hooks/useOnline'
 import { useUpdateProject } from '../../hooks/useProjectMutations'
 import { useToast } from '../../hooks/useToast'
 import { ApiError } from '../../lib/api'
@@ -11,6 +12,7 @@ import { projectUpdateSchema } from '../../lib/validations/projects'
 import type { ProjectDetail, ProjectStatus } from '../../types/projects'
 import { FieldError } from '../FieldError'
 import { TrashIcon } from '../icons'
+import { NeedsConnection } from '../OfflineBanner'
 import { Sheet } from '../Sheet'
 import styles from './InfoSheet.module.css'
 
@@ -52,6 +54,7 @@ function InfoForm({ project: p, onDone, onDelete }: { project: ProjectDetail; on
   })
   const form = useForm(projectUpdateSchema)
   const save = useUpdateProject(p.id)
+  const online = useOnline()
   const toast = useToast()
   const finished = p.status === 'finished'
   const hasBlock = PROJECT_TYPES[p.type].blockSize
@@ -147,13 +150,14 @@ function InfoForm({ project: p, onDone, onDelete }: { project: ProjectDetail; on
         <p className="hint">Leave the date blank to start it today.</p>
       )}
       <div className={styles.buttons}>
-        <button type="submit" className={`btn primary ${styles.save}`} disabled={save.isPending}>
+        <button type="submit" className={`btn primary ${styles.save}`} disabled={save.isPending || !online}>
           {save.isPending ? 'Saving…' : 'Save'}
         </button>
-        <button type="button" className="btn danger" onClick={onDelete}>
+        <button type="button" className="btn danger" onClick={onDelete} disabled={!online}>
           <TrashIcon /> Delete project
         </button>
       </div>
+      <NeedsConnection />
     </form>
   )
 }

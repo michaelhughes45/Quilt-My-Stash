@@ -1,10 +1,15 @@
 import type { ApiResult, FieldErrors } from '../types/api'
-import { queryClient } from './queryClient'
+import { forgetOfflineCopy } from './queryClient'
 import { signInPathFor } from './safeNext'
 import { isSigningOut } from './signOut'
 
 export const OFFLINE_MESSAGE = "Couldn't reach Quilt My Stash. Check your signal and try again."
 const UNEXPECTED_MESSAGE = 'Something went wrong. Please try again.'
+/**
+ * How long a read waits on a weak signal before giving up, so the page can say so instead of waiting
+ * minutes. Writes have no limit: a slow save may still arrive, and giving up on it would be a lie.
+ */
+export const READ_TIMEOUT_MS = 15_000
 
 /** A failed API call, with the plain message from the server (or ours) and any field errors. */
 export class ApiError extends Error {
@@ -42,7 +47,7 @@ export async function readResponse<T>(res: Response): Promise<T> {
 function signedOut() {
   // Signing out on purpose already clears the cache and moves to sign in, once the page has gone.
   if (isSigningOut()) return
-  queryClient.clear()
+  forgetOfflineCopy()
   if (typeof window === 'undefined') return
   const { pathname, search, hash } = window.location
   // Already on the way in: don't reload the form she may be typing in.
@@ -55,6 +60,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   // Every write says JSON, even a DELETE with no body: the API refuses writes without it (cross-site check).
   if (method !== 'GET') init.headers = { ...init.headers, 'Content-Type': 'application/json' }
   if (body !== undefined) init.body = JSON.stringify(body)
+  if (method === 'GET') init.signal = AbortSignal.timeout(READ_TIMEOUT_MS)
   let res: Response
   try {
     res = await fetch(path, init)
@@ -63,6 +69,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
   if (res.status === 401) signedOut()
   return readResponse<T>(res)
+}
+
+/** True when a request never got an answer (no signal, or too weak to get through). */
+export function isNoSignal(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0
 }
 
 /** The only way the front end calls `/api`. Sends the session cookie; returns `data` or throws `ApiError`. */

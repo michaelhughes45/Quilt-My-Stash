@@ -1,11 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import { PageHeading } from '../components/layout/PageHeading'
+import { OfflineBanner } from '../components/OfflineBanner'
 import { ShoppingGroup } from '../components/shopping/ShoppingGroup'
 import { ShortGroup } from '../components/shopping/ShortGroup'
 import styles from '../components/shopping/Shopping.module.css'
 import { useFabrics } from '../hooks/useFabrics'
+import { useOnline } from '../hooks/useOnline'
 import { useProjects } from '../hooks/useProjects'
 import { keepShoppingTicks, useShoppingTicks } from '../hooks/useShoppingTicks'
+import { isNoSignal } from '../lib/api'
 import { shoppingList, shoppingSubtitle } from '../lib/shopping'
 
 /** `/shopping`: what her planned and in-progress projects still need, for the fabric shop (prototype `pageShopping`). */
@@ -13,6 +16,10 @@ export default function ShoppingList() {
   const projects = useProjects()
   const fabrics = useFabrics()
   const { ticks, setTicked, clear } = useShoppingTicks()
+  const online = useOnline()
+  // The older of the two copies it's worked out from (0 when either was never saved).
+  const savedAt = Math.min(projects.dataUpdatedAt, fabrics.dataUpdatedAt)
+  const weakSignal = [projects, fabrics].some((q) => q.isRefetchError && isNoSignal(q.error))
   const list = useMemo(
     () => (projects.data && fabrics.data ? shoppingList(projects.data, fabrics.data) : null),
     [projects.data, fabrics.data],
@@ -33,6 +40,7 @@ export default function ShoppingList() {
     return (
       <>
         <PageHeading title="Shopping list" />
+        <OfflineBanner savedAt={savedAt} weakSignal={weakSignal} />
         {failed ? (
           <div className={`card ${styles.problem}`} role="alert">
             <h2>We couldn't load your shopping list</h2>
@@ -42,9 +50,12 @@ export default function ShoppingList() {
             </button>
           </div>
         ) : (
-          <p className="muted card" role="status">
-            Getting your shopping list…
-          </p>
+          // Offline with nothing saved, the banner says it all.
+          online && (
+            <p className="muted card" role="status">
+              Getting your shopping list…
+            </p>
+          )
         )}
       </>
     )
@@ -65,6 +76,7 @@ export default function ShoppingList() {
           ) : undefined
         }
       />
+      <OfflineBanner savedAt={savedAt} weakSignal={weakSignal} />
       {list.count ? (
         <div className={styles.page}>
           {list.groups.map((g) => (

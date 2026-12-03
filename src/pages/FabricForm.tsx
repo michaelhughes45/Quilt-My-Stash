@@ -6,6 +6,7 @@ import { CountInput } from '../components/CountInput'
 import { FieldError } from '../components/FieldError'
 import { BackIcon, TrashIcon } from '../components/icons'
 import { PageHeading } from '../components/layout/PageHeading'
+import { NeedsConnection } from '../components/OfflineBanner'
 import { QtyInput } from '../components/QtyInput'
 import { FabricUsedIn } from '../components/stash/FabricUsedIn'
 import { KindToggle } from '../components/stash/KindToggle'
@@ -13,6 +14,7 @@ import { useCategories } from '../hooks/useCategories'
 import { useAddFabricForItem, useDeleteFabric, useSaveFabric } from '../hooks/useFabricMutations'
 import { useFabrics } from '../hooks/useFabrics'
 import { useForm } from '../hooks/useForm'
+import { useOnline } from '../hooks/useOnline'
 import { useProjects } from '../hooks/useProjects'
 import { forgetShoppingTick } from '../hooks/useShoppingTicks'
 import { useToast } from '../hooks/useToast'
@@ -135,6 +137,7 @@ function FabricEditor({ fabric, back, forItem }: { fabric?: Fabric; back: string
   const save = useSaveFabric(fabric?.id)
   const addForItem = useAddFabricForItem(forItem?.component.id ?? '')
   const saving = save.isPending || addForItem.isPending
+  const online = useOnline()
   const navigate = useNavigate()
   const toast = useToast()
   const categories = useCategories()
@@ -237,14 +240,15 @@ function FabricEditor({ fabric, back, forItem }: { fabric?: Fabric; back: string
         </div>
         {fabric && <FabricUsedIn fabric={fabric} />}
         <div className={styles.buttons}>
-          <button type="submit" className={`btn primary ${styles.save}`} disabled={saving}>
+          <button type="submit" className={`btn primary ${styles.save}`} disabled={saving || !online}>
             {saving ? 'Saving…' : isNew ? 'Add to stash' : 'Save changes'}
           </button>
           <Link to={back} className="btn">
             Cancel
           </Link>
-          {fabric && <DeleteFabric fabric={fabric} back={back} />}
+          {fabric && <DeleteFabric fabric={fabric} back={back} online={online} />}
         </div>
+        <NeedsConnection />
       </form>
     </>
   )
@@ -358,7 +362,7 @@ function TextField({ name, label, placeholder, required, list, draft, update, fo
 }
 
 /** Delete, behind an in-page "Are you sure?". */
-function DeleteFabric({ fabric, back }: { fabric: Fabric; back: string }) {
+function DeleteFabric({ fabric, back, online }: { fabric: Fabric; back: string; online: boolean }) {
   const [asking, setAsking] = useState(false)
   const remove = useDeleteFabric(fabric.id)
   const navigate = useNavigate()
@@ -380,7 +384,7 @@ function DeleteFabric({ fabric, back }: { fabric: Fabric; back: string }) {
 
   return (
     <>
-      <button type="button" className="btn danger" onClick={() => setAsking(true)}>
+      <button type="button" className="btn danger" onClick={() => setAsking(true)} disabled={!online}>
         <TrashIcon /> Delete
       </button>
       <ConfirmSheet

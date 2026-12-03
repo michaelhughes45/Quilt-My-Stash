@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { daysBetween, formatDay, formatDuration, isDateStr, localToday } from './dates'
+import { daysBetween, formatDay, formatDuration, formatSavedAt, isDateStr, localToday } from './dates'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -95,4 +95,17 @@ describe('formatDuration', () => {
     expect(formatDuration('2026-03-03', null)).toBe('')
     expect(formatDuration('2026-03-05', '2026-03-03')).toBe('')
   })
+})
+
+describe('formatSavedAt', () => {
+  // Some ICU versions put a narrow no-break space before AM/PM.
+  const saved = (ms: number, now: Date) => formatSavedAt(ms, now).replace(/\s/g, ' ')
+  const now = new Date(2026, 11, 2, 15, 0)
+
+  it('shows only the time for today', () => expect(saved(new Date(2026, 11, 2, 10, 42).getTime(), now)).toBe('10:42 AM'))
+  it('says yesterday', () => expect(saved(new Date(2026, 11, 1, 21, 5).getTime(), now)).toBe('yesterday at 9:05 PM'))
+  it('shows the day for older copies', () => expect(saved(new Date(2026, 10, 20, 8, 0).getTime(), now)).toBe('Nov 20 at 8:00 AM'))
+  it('adds the year for last year', () => expect(saved(new Date(2025, 11, 30, 12, 0).getTime(), now)).toBe('Dec 30, 2025 at 12:00 PM'))
+  it('counts yesterday across a new year', () =>
+    expect(saved(new Date(2025, 11, 31, 18, 30).getTime(), new Date(2026, 0, 1, 9, 0))).toBe('yesterday at 6:30 PM'))
 })

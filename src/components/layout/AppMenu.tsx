@@ -4,6 +4,8 @@ import { useSession } from '../../lib/authClient'
 import { signOutAndForget } from '../../lib/signOut'
 import { getThemeChoice, setThemeChoice, subscribeTheme, type ThemeChoice } from '../../lib/theme'
 import { MenuIcon, SignOutIcon } from '../icons'
+import { useInstallPrompt } from '../../hooks/useInstallPrompt'
+import { InstallApp } from '../InstallApp'
 import { Sheet } from '../Sheet'
 import styles from './AppMenu.module.css'
 
@@ -13,7 +15,7 @@ const APPEARANCE: readonly [ThemeChoice, string][] = [
   ['dark', 'Dark'],
 ]
 
-/** Menu button in the header and its sheet: Appearance and Sign out. */
+/** Menu button in the header and its sheet: Appearance, Install on your phone and Sign out. */
 export function AppMenu() {
   const [open, setOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -21,6 +23,8 @@ export function AppMenu() {
   const choice = useSyncExternalStore(subscribeTheme, getThemeChoice)
   const { data } = useSession()
   const appearanceId = useId()
+  const installId = useId()
+  const installed = useInstallPrompt().installed
   const navigate = useNavigate()
 
   async function onSignOut() {
@@ -58,6 +62,14 @@ export function AppMenu() {
           </div>
           <span className="hint">Automatic follows your phone's setting.</span>
         </div>
+        {!installed && (
+          <section className="field" aria-labelledby={installId}>
+            <span className="lbl" id={installId}>
+              Install on your phone
+            </span>
+            <InstallApp />
+          </section>
+        )}
         <div className={styles.list}>
           <button type="button" className="btn danger" onClick={onSignOut} disabled={signingOut}>
             <SignOutIcon /> {signingOut ? 'Signing out…' : 'Sign out'}

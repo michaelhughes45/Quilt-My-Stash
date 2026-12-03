@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useOnline } from '../hooks/useOnline'
 import { usePhotoChange, type UploadStage } from '../hooks/usePhotos'
 import { useToast } from '../hooks/useToast'
 import { LIMITS } from '../lib/limits'
@@ -6,6 +7,7 @@ import { photoAlt, photoSrc } from '../lib/photos'
 import type { ProjectDetail } from '../types/projects'
 import { ConfirmSheet } from './ConfirmSheet'
 import { CameraIcon } from './icons'
+import { NeedsConnection } from './OfflineBanner'
 import { PhotoInput } from './PhotoInput'
 import { PhotoViewer } from './PhotoViewer'
 import itemStyles from './projects/ProjectItems.module.css'
@@ -39,6 +41,7 @@ export function PhotoGrid({ project: p, stage, onAdd }: PhotoGridProps) {
   const toast = useToast()
   const full = p.images.length >= LIMITS.photosPerProject
   const busy = stage.step !== 'idle'
+  const online = useOnline()
   const photo = last && p.images.find((i) => i.id === last.imageId)
 
   const close = () => setOpen({ sheet: 'none' })
@@ -119,9 +122,10 @@ export function PhotoGrid({ project: p, stage, onAdd }: PhotoGridProps) {
                 {stage.step === 'sending' && <progress className={styles.progress} max={100} value={stage.percent} />}
               </div>
             ) : (
-              <PhotoInput className={styles.add} onFile={onAdd}>
+              <PhotoInput className={styles.add} onFile={onAdd} disabled={!online}>
                 <CameraIcon />
                 <span>Add photo</span>
+                <NeedsConnection />
               </PhotoInput>
             )}
           </li>

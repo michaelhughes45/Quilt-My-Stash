@@ -3,11 +3,13 @@ import { Link } from 'react-router'
 import { FilterBar } from '../components/FilterBar'
 import { PlusIcon } from '../components/icons'
 import { PageHeading } from '../components/layout/PageHeading'
+import { OfflineBanner, OfflineButton } from '../components/OfflineBanner'
 import { ProjectCard } from '../components/projects/ProjectCard'
 import { ProjectFilterSheet } from '../components/projects/ProjectFilterSheet'
 import { ViewToggle } from '../components/projects/ViewToggle'
 import { SortSelect } from '../components/SortSelect'
 import { useFabrics } from '../hooks/useFabrics'
+import { useOnline } from '../hooks/useOnline'
 import { useProjects } from '../hooks/useProjects'
 import { useUrlFilters } from '../hooks/useUrlFilters'
 import {
@@ -28,10 +30,17 @@ import {
   type ProjectSort,
   type ProjectView,
 } from '../lib/filters'
+import { isNoSignal } from '../lib/api'
 import type { Project } from '../types/projects'
 import styles from './Projects.module.css'
 
 function NewProjectButton({ first = false }: { first?: boolean }) {
+  if (!useOnline())
+    return (
+      <OfflineButton className="btn primary">
+        <PlusIcon /> {first ? 'Create your first project' : 'New project'}
+      </OfflineButton>
+    )
   return (
     <Link to="/projects/new" className="btn primary">
       <PlusIcon /> {first ? 'Create your first project' : 'New project'}
@@ -61,7 +70,8 @@ function viewCounts(projects: readonly Project[]): Record<ProjectView, number> {
 
 /** `/projects`: the Ongoing | Finished toggle, search and filters, and a card per project (prototype `pageProjects`). */
 export default function Projects() {
-  const { data: projects, isPending, isError, error, refetch, isFetching } = useProjects()
+  const { data: projects, isPending, isError, error, refetch, isFetching, dataUpdatedAt, isRefetchError } = useProjects()
+  const online = useOnline()
   const { params, setParams, filters, setFilters } = useUrlFilters(projectFiltersFromParams, projectFiltersToParams)
   const fabricNames = useFabricNames()
   const [announcement, setAnnouncement] = useState('')
@@ -97,7 +107,15 @@ export default function Projects() {
   }
 
   const clearAll = () => changeFilters(clearProjectFilters(filters))
-  const heading = <PageHeading title="Projects" actions={<NewProjectButton />} />
+  const heading = (
+    <>
+      <PageHeading title="Projects" actions={<NewProjectButton />} />
+      <OfflineBanner savedAt={dataUpdatedAt} weakSignal={isRefetchError && isNoSignal(error)} />
+    </>
+  )
+
+  // Offline with nothing saved: the banner says to connect once.
+  if (isPending && !online) return heading
 
   if (isPending)
     return (

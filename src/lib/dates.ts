@@ -61,3 +61,17 @@ export function formatDuration(started: string | null, finished: string | null):
   if (days < 70) return `Took ${Math.round(days / 7)} weeks`
   return `Took about ${Math.round(days / 30)} months`
 }
+
+/**
+ * When a saved copy is from, for the offline note: "10:42 AM" today, "yesterday at 10:42 AM", else
+ * "Nov 30 at 10:42 AM" (with the year when it isn't this year). Times are this device's local time.
+ */
+export function formatSavedAt(savedAtMs: number, now: Date = new Date()): string {
+  const saved = new Date(savedAtMs)
+  const time = saved.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  const day = localToday(saved)
+  const today = localToday(now)
+  if (day === today) return time
+  if (daysBetween(day, today) === 1) return `yesterday at ${time}`
+  return `${formatDay(day, { now })} at ${time}`
+}

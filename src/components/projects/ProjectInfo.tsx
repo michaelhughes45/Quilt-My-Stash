@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { UploadStage } from '../../hooks/usePhotos'
+import { useOnline } from '../../hooks/useOnline'
 import { formatDay } from '../../lib/dates'
 import { LIMITS } from '../../lib/limits'
 import { photoSrc } from '../../lib/photos'
@@ -8,6 +9,7 @@ import { PROJECT_TYPES } from '../../lib/projectTypes'
 import { projectSwatches } from '../../lib/swatches'
 import type { ProjectDetail } from '../../types/projects'
 import { CameraIcon, CheckIcon, EditIcon } from '../icons'
+import { NeedsConnection } from '../OfflineBanner'
 import { Patchwork } from '../Patchwork'
 import { PhotoInput } from '../PhotoInput'
 import { StatusPill } from './StatusPill'
@@ -36,6 +38,7 @@ export function ProjectInfo({ project: p, onStart, starting, onEdit, onFinish, o
   const { swatches, background } = useMemo(() => projectSwatches(p.components), [p.components])
   const type = PROJECT_TYPES[p.type]
   const summary = projectSummaryParts(p)
+  const online = useOnline()
 
   return (
     <>
@@ -49,7 +52,7 @@ export function ProjectInfo({ project: p, onStart, starting, onEdit, onFinish, o
         {(p.images.length < LIMITS.photosPerProject || photoStage.step !== 'idle') && (
           <PhotoInput
             className={`btn ${styles.changePhoto}`}
-            disabled={photoStage.step !== 'idle'}
+            disabled={photoStage.step !== 'idle' || !online}
             onFile={onAddPhoto}
           >
             <CameraIcon /> {photoStage.step === 'idle' ? (p.mainImageId ? 'Change photo' : 'Add photo') : 'Adding photo…'}
@@ -64,23 +67,24 @@ export function ProjectInfo({ project: p, onStart, starting, onEdit, onFinish, o
         <h1 className={styles.name}>{p.name}</h1>
         <div className={styles.buttons}>
           {p.status === 'planned' && (
-            <button type="button" className="btn primary" onClick={onStart} disabled={starting}>
+            <button type="button" className="btn primary" onClick={onStart} disabled={starting || !online}>
               {starting ? 'Starting…' : 'Start project'}
             </button>
           )}
           {p.status === 'in_progress' && (
-            <button type="button" className="btn thread" onClick={onFinish} disabled={busy}>
+            <button type="button" className="btn thread" onClick={onFinish} disabled={busy || !online}>
               <CheckIcon /> Finish project
             </button>
           )}
           {p.status === 'finished' && (
-            <button type="button" className="btn" onClick={onReopen} disabled={busy}>
+            <button type="button" className="btn" onClick={onReopen} disabled={busy || !online}>
               Move back to in progress
             </button>
           )}
-          <button type="button" className="btn" onClick={onEdit} disabled={starting || busy}>
+          <button type="button" className="btn" onClick={onEdit} disabled={starting || busy || !online}>
             <EditIcon /> Edit info
           </button>
+          <NeedsConnection />
         </div>
         <dl className={styles.facts}>
           <div>

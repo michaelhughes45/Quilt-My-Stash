@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ConfirmSheet } from '../components/ConfirmSheet'
 import { FabricPicker } from '../components/FabricPicker'
 import { BackIcon } from '../components/icons'
+import { OfflineBanner } from '../components/OfflineBanner'
 import { PhotoGrid } from '../components/PhotoGrid'
 import { AlreadyHaveList, FabricUsedList } from '../components/projects/AlreadyHaveList'
 import { ChangeAmountSheet } from '../components/projects/ChangeAmountSheet'
@@ -15,35 +17,49 @@ import { ProjectInfo } from '../components/projects/ProjectInfo'
 import { StillNeededList } from '../components/projects/StillNeededList'
 import { failedMessage, newTempId, useAssignFabric } from '../hooks/useAssignFabric'
 import { useFabrics } from '../hooks/useFabrics'
+import { useOnline } from '../hooks/useOnline'
 import { usePhotoUpload, type NewPhoto } from '../hooks/usePhotos'
 import { useProject } from '../hooks/useProject'
 import { useDeleteProject, useFinishProject, useUpdateProject } from '../hooks/useProjectMutations'
 import { useToast } from '../hooks/useToast'
-import { ApiError } from '../lib/api'
+import { ApiError, isNoSignal } from '../lib/api'
 import { formatDay, localToday } from '../lib/dates'
+import { queryKeys } from '../lib/queryKeys'
 import { fabricTitle } from '../lib/fabricText'
 import { setAsideToast } from '../lib/projectPage'
 import type { Fabric } from '../types/fabrics'
 import type { Allocation, FinishResult, ProjectComponent, ProjectDetail as Detail } from '../types/projects'
 import styles from './ProjectDetail.module.css'
 
-function BackLink() {
+/** The back link, and the offline note under it. */
+function BackLink({ savedAt, weakSignal = false }: { savedAt: number; weakSignal?: boolean }) {
   return (
-    <Link to="/projects" className={styles.back}>
-      <BackIcon /> Projects
-    </Link>
+    <>
+      <Link to="/projects" className={styles.back}>
+        <BackIcon /> Projects
+      </Link>
+      <OfflineBanner savedAt={savedAt} weakSignal={weakSignal} />
+    </>
   )
 }
 
 /** `/projects/:id`: the project's info, what it still needs and the fabric set aside for it (prototype `pageProject`). */
 export default function ProjectDetail() {
   const { id = '' } = useParams()
-  const { data: project, isPending, isError, error, refetch, isFetching } = useProject(id)
+  const { data: project, isPending, isError, error, refetch, isFetching, dataUpdatedAt, isRefetchError, isPlaceholderData } = useProject(id)
+  const online = useOnline()
+  // A project never opened before shows from the saved Projects list.
+  const listSavedAt = useQueryClient().getQueryState(queryKeys.projects())?.dataUpdatedAt ?? 0
+  const savedAt = dataUpdatedAt || (project ? listSavedAt : 0)
+  // Shown from the saved copy (or the Projects list) because the refresh couldn't get through.
+  const weakSignal = isNoSignal(error) && (isRefetchError || isPlaceholderData)
 
-  if (project) return <ProjectPage key={project.id} project={project} />
+  if (project) return <ProjectPage key={project.id} project={project} savedAt={savedAt} weakSignal={weakSignal} />
 
   let body
-  if (isPending) body = <p className="muted card" role="status">Getting your project…</p>
+  // Offline with nothing saved: the banner says to connect once.
+  if (isPending && !online) body = null
+  else if (isPending) body = <p className="muted card" role="status">Getting your project…</p>
   else if (isError && error instanceof ApiError && error.status === 404)
     body = (
       <div className="empty">
@@ -67,7 +83,7 @@ export default function ProjectDetail() {
 
   return (
     <>
-      <BackLink />
+      <BackLink savedAt={savedAt} />
       {body}
     </>
   )
@@ -91,7 +107,7 @@ function focusAfterClose(headingId: string) {
   requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(headingId)?.focus()))
 }
 
-function ProjectPage({ project: p }: { project: Detail }) {
+function ProjectPage({ project: p, savedAt, weakSignal }: { project: Detail; savedAt: number; weakSignal: boolean }) {
   const [open, setOpen] = useState<Open>({ sheet: 'none' })
   // Remember the last item / allocation shown, so a sheet keeps its words while it closes.
   const [lastPick, setLastPick] = useState<Extract<Open, { sheet: 'pick' }> | null>(null)
@@ -236,7 +252,7 @@ function ProjectPage({ project: p }: { project: Detail }) {
 
   return (
     <>
-      <BackLink />
+      <BackLink savedAt={savedAt} weakSignal={weakSignal} />
       <div className={styles.detail}>
         <div className={styles.side}>
           <ProjectInfo
