@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, OFFLINE_MESSAGE, api, readResponse } from './api'
+import { ApiError, OFFLINE_MESSAGE, READ_TIMEOUT_MS, api, isNoSignal, readResponse } from './api'
 import { queryClient } from './queryClient'
 
 const jsonResponse = (status: number, body: unknown) =>
@@ -81,11 +81,46 @@ describe('api', () => {
     expect(error.message).toBe(OFFLINE_MESSAGE)
   })
 
+  it('a read on a weak signal gives up after the time limit, as no signal', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_path: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason))),
+      ),
+    )
+    const timer = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timer.signal)
+    const pending = caught(api.get('/api/fabrics'))
+    expect(timeout).toHaveBeenCalledWith(READ_TIMEOUT_MS)
+    timer.abort(new DOMException('timed out', 'TimeoutError'))
+    const error = await pending
+    expect(error.status).toBe(0)
+    expect(isNoSignal(error)).toBe(true)
+  })
+
+  it('a write has no time limit (a slow save may still arrive)', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { data: {} }))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.post('/api/fabrics', {})
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(init.signal).toBeUndefined()
+  })
+
   it('a 401 forgets every cached query', async () => {
     queryClient.setQueryData(['fabrics'], [{ id: 'someone else' }])
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(401, { error: 'Please sign in.' })))
     const error = await caught(api.get('/api/fabrics'))
     expect(error.status).toBe(401)
     expect(queryClient.getQueryData(['fabrics'])).toBeUndefined()
+  })
+})
+
+describe('isNoSignal', () => {
+  it('is true only for a request that never got an answer', () => {
+    expect(isNoSignal(new ApiError(0, OFFLINE_MESSAGE))).toBe(true)
+    expect(isNoSignal(new ApiError(500, 'Something went wrong.'))).toBe(false)
+    expect(isNoSignal(new Error('x'))).toBe(false)
+    expect(isNoSignal(null)).toBe(false)
   })
 })

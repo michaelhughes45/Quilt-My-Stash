@@ -1,18 +1,40 @@
-# Current Feature
+# Current Feature: Installable App (PWA)
 
-<!-- Feature name and short description -->
+Make the app installable on both Android (Chrome) and iPhone (Safari), opening standalone at `/stash`, with a read-only offline copy of the stash and projects for the fabric shop (spec `21-pwa-spec`).
 
 ## Status
 
-<!-- Not Started | In Progress | Completed -->
+In Progress
 
 ## Goals
 
-<!-- Goals and requirements -->
+- `vite-plugin-pwa` in `vite.config.ts`: `registerType: 'autoUpdate'`, manifest "Quilt My Stash" / short name "My Stash", `start_url` `/stash`, `scope` `/`, `display: standalone`, background `#F5F0E6`, theme `#2F5D50`, icons 192 / 512 / maskable 512 + `apple-touch-icon` 180
+- Icons from one source SVG (a quilt block in the app colours, `public/icon-source.svg`) via `scripts/generate-icons.ts` (`npm run icons`, `sharp`) into `public/icons/`
+- Workbox: precache the app shell and fonts; never cache `/api/*` (`navigateFallbackDenylist: [/^\/api\//]`, network-only); quilt photos cache-first
+- Offline copy through TanStack Query persistence (not the service worker): `PersistQueryClientProvider` + the storage persister the installed version recommends (check its docs), `localStorage`, one key
+  - Persist only successful `fabrics`, `projects` and `project(id)` queries (`shouldDehydrateQuery`); photos not saved
+  - `maxAge` 30 days, `gcTime` at least as long; `buster` = app version + signed-in user id
+  - Sign out and 401 also `persister.removeClient()` as well as `queryClient.clear()`
+- `src/hooks/useOnline.ts`; while offline, Stash, Projects, a project page and Shopping show the saved copy with "You're offline. Showing your list from 10:42" (`dataUpdatedAt`, formatted via `dates.ts`), and Add fabric, Save, Assign fabric, Finish, photo upload are disabled with "Needs a connection"; Shopping ticks still work
+- Opening offline: shell from the precache; `RequireAuth` doesn't send her to `/signin` on a network error; shows the saved copy if there is one, otherwise "You're offline. Connect once to see your stash here."
+- `index.html`: `apple-mobile-web-app-capable`, title, status bar style, `theme-color` for light and dark (`media`)
+- Opening the installed app without a session goes to `/signin` (check `RequireAuth`)
+- `InstallApp` component, shared by the Welcome page tip and a new Menu item "Install on your phone": Android `beforeinstallprompt` → big **Install app** button (fallback "Tap ⋮ → Install app"); iPhone/iPad "Tap Share, then Add to Home Screen" with the Share icon (iPadOS-as-Mac detected by touch); computer shows both; hidden once installed (`display-mode: standalone` / `navigator.standalone`) and after `appinstalled`
+- New version: a small "Updated" toast after reload, no prompts
+- Tests for the platform checks; `npm test`, `npm run build` pass
 
 ## Notes
 
-<!-- Any extra notes -->
+- Prototype reference: the install steps in the Welcome page tip (`prototype/sewing-stash.html` ~line 899: "iPhone: tap Share, then "Add to Home Screen". Android: tap the ⋮ menu, then "Install app".") and the existing app Menu sheet (`AppMenu`). The prototype has no offline banner or Install button, so their look follows existing app patterns (solid panel over the photo, plain wording).
+- **Already exists from spec 08:** `src/lib/installPlatform.ts` (+ tests) and `InstallTip` with `ShareIcon`. The spec asks for `src/lib/platform.ts` (`isStandalone`, `isIos`, `isAndroid`): extend or rename `installPlatform.ts` rather than duplicating it, and have `InstallTip` use `InstallApp`.
+- **Already exists:** `src/lib/signOut.ts` `signOutAndForget()` and the 401 handler in `api.ts` (spec 10) are where the cache is cleared; add `removeClient()` there. Mind the sign-out ordering found in spec 10 (leave the page, then clear).
+- "Quilt photos cache-first" means the background photos in `public/images/`; project photos come through `/api/images` and are never cached by the service worker.
+- `package.json` version is `0.0.0`: the `buster` needs a real version source (e.g. `__APP_VERSION__` via Vite `define`).
+- Spec 22 will add the CSP: the service worker and manifest are same-origin; Google Fonts caching must still fit the planned CSP.
+- Check the installed docs first (AGENTS.md): `vite-plugin-pwa`, `@tanstack/react-query-persist-client` and its persister for v5.108.
+- Real installs on an Android phone and an iPhone wait for the deployed site (spec 22).
+- **Found while building:** `gcTime: 30 days` overflows the browser's timer (over ~24.8 days fires at once, so every query was dropped immediately), so `gcTime` is `Infinity`. vite-plugin-pwa 2.0 with `injectRegister: false` didn't add `skipWaiting` / `clientsClaim`, so they're set explicitly. Signing out bounced `/signin` → `/stash` → `/signin?next=/stash` because Better Auth keeps the old session until its re-check returns; `signOutAndForget` now waits for that (8 s cap).
+- For spec 22: if the CSP applies to `sw.js`, its `connect-src` needs `fonts.googleapis.com` and `fonts.gstatic.com` (the service worker fetches the fonts to cache them). Version bumps in `package.json` (now 0.21.0) throw away old offline copies.
 
 ## History
 

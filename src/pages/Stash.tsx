@@ -3,12 +3,14 @@ import { Link, useLocation } from 'react-router'
 import { FilterBar } from '../components/FilterBar'
 import { PlusIcon } from '../components/icons'
 import { PageHeading } from '../components/layout/PageHeading'
+import { OfflineBanner, OfflineButton } from '../components/OfflineBanner'
 import { SortSelect } from '../components/SortSelect'
 import { StashCard } from '../components/stash/StashCard'
 import { StashFilterSheet } from '../components/stash/StashFilterSheet'
 import { StashTable } from '../components/stash/StashTable'
 import { useCategories } from '../hooks/useCategories'
 import { useFabrics } from '../hooks/useFabrics'
+import { useOnline } from '../hooks/useOnline'
 import { useUrlFilters } from '../hooks/useUrlFilters'
 import { PRECUT_TYPES } from '../lib/fabricOptions'
 import {
@@ -29,13 +31,21 @@ import {
   type FabricSort,
   type FabricSortKey,
 } from '../lib/filters'
+import { isNoSignal } from '../lib/api'
 import { stashReturnState } from '../lib/stashReturn'
 import type { Fabric } from '../types/fabrics'
 import styles from './Stash.module.css'
 
 function AddFabricButton() {
+  const location = useLocation()
+  if (!useOnline())
+    return (
+      <OfflineButton className="btn primary">
+        <PlusIcon /> Add fabric
+      </OfflineButton>
+    )
   return (
-    <Link to="/stash/new" state={stashReturnState(useLocation().search)} className="btn primary">
+    <Link to="/stash/new" state={stashReturnState(location.search)} className="btn primary">
       <PlusIcon /> Add fabric
     </Link>
   )
@@ -72,7 +82,8 @@ function useSheetLists(fabrics: Fabric[] | undefined) {
 
 /** `/stash`: search, filters and every fabric as cards on phones and a sortable table on wide screens (prototype `pageStash`). */
 export default function Stash() {
-  const { data: fabrics, isPending, isError, error, refetch, isFetching } = useFabrics()
+  const { data: fabrics, isPending, isError, error, refetch, isFetching, dataUpdatedAt, isRefetchError } = useFabrics()
+  const online = useOnline()
   const { params, setParams, filters, setFilters } = useUrlFilters(fabricFiltersFromParams, fabricFiltersToParams)
   const [announcement, setAnnouncement] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -112,12 +123,18 @@ export default function Stash() {
   const clearAll = () => changeFilters(NO_FABRIC_FILTERS)
 
   const heading = (
-    <PageHeading
-      title="My stash"
-      sub={total ? (filtered ? `${shown.length.toLocaleString('en-US')} of ${countWords(total)}` : countWords(total)) : undefined}
-      actions={<AddFabricButton />}
-    />
+    <>
+      <PageHeading
+        title="My stash"
+        sub={total ? (filtered ? `${shown.length.toLocaleString('en-US')} of ${countWords(total)}` : countWords(total)) : undefined}
+        actions={<AddFabricButton />}
+      />
+      <OfflineBanner savedAt={dataUpdatedAt} weakSignal={isRefetchError && isNoSignal(error)} />
+    </>
   )
+
+  // Offline with nothing saved: the banner says to connect once.
+  if (isPending && !online) return heading
 
   if (isPending)
     return (

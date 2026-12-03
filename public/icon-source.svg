@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Quilt My Stash app icon: a pinwheel quilt block in the app colours (spruce, rust thread, muslin).
+       The source for public/icons/*: run `npm run icons` after changing it. -->
+  <rect width="512" height="512" fill="#2F5D50"/>
+  <rect x="64" y="64" width="384" height="384" fill="#F5F0E6"/>
+  <path fill="#A94E27" d="M64 64H256V256ZM448 448H256V256Z"/>
+  <path fill="#8FC4AF" d="M448 64V256H256ZM64 448V256H256Z"/>
+  <path fill="none" stroke="#2F5D50" stroke-width="4" d="M256 64V448M64 256H448"/>
+  <rect x="44" y="44" width="424" height="424" fill="none" stroke="#F5F0E6" stroke-width="6" stroke-dasharray="18 12" stroke-linecap="round"/>
+</svg>

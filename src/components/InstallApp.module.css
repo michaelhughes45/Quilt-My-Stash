@@ -1,0 +1,23 @@
+.install {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Big and easy to hit: the one thing to tap on Android. */
+.button {
+  min-height: 56px;
+  font-size: 19px;
+  align-self: flex-start;
+  padding-inline: 28px;
+}
+
+.share {
+  white-space: nowrap;
+}
+
+.share svg {
+  width: 20px;
+  height: 20px;
+  vertical-align: -3px;
+}

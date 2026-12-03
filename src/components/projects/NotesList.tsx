@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLeaveGuard } from '../../hooks/useLeaveGuard'
 import { useNoteChange, useNotes, type NoteChange } from '../../hooks/useNotes'
+import { useOnline } from '../../hooks/useOnline'
 import { useToast } from '../../hooks/useToast'
 import { ApiError } from '../../lib/api'
 import { LIMITS, limitMessage } from '../../lib/limits'
@@ -35,6 +36,7 @@ export function NotesList({ projectId }: { projectId: string }) {
   const notes = useNotes(projectId)
   const change = useNoteChange(projectId)
   const toast = useToast()
+  const online = useOnline()
   // Which note is open: a note's id, 'new', or none.
   const [editing, setEditing] = useState<string | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -117,7 +119,8 @@ export function NotesList({ projectId }: { projectId: string }) {
   }
 
   let body
-  if (notes.isPending) body = <p className={styles.note} role="status">Getting your notes…</p>
+  if (notes.isPending && !online) body = <p className={styles.note}>Notes show here when you're back online.</p>
+  else if (notes.isPending) body = <p className={styles.note} role="status">Getting your notes…</p>
   else if (notes.isError && !notes.data)
     body = (
       <div className={`${styles.note} ${own.problem}`} role="alert">
@@ -170,7 +173,7 @@ export function NotesList({ projectId }: { projectId: string }) {
         <h2 id="notes" tabIndex={-1}>
           Notes {notes.data && <span className={styles.count}>({list.length})</span>}
         </h2>
-        <button type="button" id={ADD_BUTTON} className="btn small" onClick={add} disabled={!notes.data || editing === 'new'}>
+        <button type="button" id={ADD_BUTTON} className="btn small" onClick={add} disabled={!notes.data || editing === 'new' || !online}>
           <PlusIcon /> Add note
         </button>
       </div>

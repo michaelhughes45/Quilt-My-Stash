@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useOnline } from '../../hooks/useOnline'
 import { fabricTitle } from '../../lib/fabricText'
 import { allocationQty, alreadyHaveItems, shortNote } from '../../lib/projectPage'
 import { isTempId } from '../../lib/projectCache'
@@ -42,6 +43,7 @@ export function AlreadyHaveList({ components, fabrics, onChange }: AlreadyHaveLi
 }
 
 function HaveRow({ item, fabrics, onChange }: { item: ProjectComponent; fabrics: ReadonlyMap<string, Fabric>; onChange: (a: Allocation) => void }) {
+  const online = useOnline()
   const short = item.allocations.some((a) => {
     const f = a.fabricId ? fabrics.get(a.fabricId) : undefined
     return f && shortNote(f)
@@ -72,7 +74,7 @@ function HaveRow({ item, fabrics, onChange }: { item: ProjectComponent; fabrics:
                 type="button"
                 className="btn small"
                 onClick={() => onChange(a)}
-                disabled={isTempId(a.id) || !f}
+                disabled={isTempId(a.id) || !f || !online}
                 aria-label={`Change ${title} for ${label.toLowerCase()}`}
               >
                 Change
