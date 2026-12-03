@@ -46,7 +46,7 @@ export interface Project {
   progress: { covered: number; total: number }
   /** Items not yet covered ("Backing", "Binding"). */
   stillNeedLabels: string[]
-  /** Every note's text, newest first, so the Projects search can find words in notes. */
+  /** Each word in its notes once, lower case (capped), so the Projects search can find words in notes. */
   noteText: string
   /** The photo shown on the card and at the top of the project page; null = the patchwork picture. */
   mainImageId: string | null

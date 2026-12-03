@@ -43,4 +43,30 @@ describe('parseEnv', () => {
   it('throws when DATABASE_URL is missing', () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL/)
   })
+
+  describe('on the live site (VERCEL_ENV=production)', () => {
+    const LIVE = {
+      DATABASE_URL: DB,
+      ...AUTH,
+      VERCEL_ENV: 'production',
+      RESEND_API_KEY: 're_x',
+      EMAIL_FROM: 'Quilt My Stash <hello@example.com>',
+      BLOB_STORE_ID: 'store_x',
+    }
+
+    it('accepts a complete setup', () => {
+      expect(parseEnv(LIVE).EMAIL_FROM).toBe('Quilt My Stash <hello@example.com>')
+    })
+
+    it('refuses a missing email key, the default sender or a missing photo store', () => {
+      expect(() => parseEnv({ ...LIVE, RESEND_API_KEY: '' })).toThrow(/RESEND_API_KEY/)
+      expect(() => parseEnv({ ...LIVE, EMAIL_FROM: undefined })).toThrow(/EMAIL_FROM/)
+      expect(() => parseEnv({ ...LIVE, BLOB_STORE_ID: undefined })).toThrow(/BLOB_STORE_ID/)
+    })
+
+    it('does not apply to preview or local', () => {
+      expect(() => parseEnv({ DATABASE_URL: DB, ...AUTH, VERCEL_ENV: 'preview' })).not.toThrow()
+      expect(() => parseEnv({ DATABASE_URL: DB, ...AUTH })).not.toThrow()
+    })
+  })
 })

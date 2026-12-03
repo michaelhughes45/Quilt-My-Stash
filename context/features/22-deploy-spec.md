@@ -25,6 +25,11 @@ Put the app live on Vercel against the Neon `production` branch, with Google sig
   - Neon: turn on a daily snapshot schedule for the `production` branch (the user approves it; check what the current plan allows), and note the point-in-time restore window.
   - "Download my stash" in the Menu: builds a CSV of her fabric (one row per fabric, the stash table's columns, categories joined with commas, quantities as fractions) and a second CSV of projects and their items, in the browser from the data the app already loads (no new function). Saved with a Blob download link; works in Chrome on Android and Safari on iPhone. Pure `toCsv(rows)` in `src/lib/csv.ts` with tests (quotes, commas, line breaks in notes, and a leading `=`, `+`, `-` or `@` escaped so a spreadsheet doesn't run it as a formula).
   - Write the restore steps (Neon snapshot restore, point-in-time restore) in `context/project-overview.md` (Deploying).
+- **From the 2026-12-02 code scan**:
+  - CSP specifics: Google Fonts in `style-src` / `font-src` **and** `connect-src` (the service worker fetches them, `vite.config.ts`), the Blob upload host in `connect-src`; `img-src 'self' data: blob:` is enough (photos come from `/api/images`). Test in a Preview deployment with the console open: sign-in, a photo upload, the installed app and offline.
+  - One canonical address: writes are refused unless `Origin` equals `BETTER_AUTH_URL` exactly, so pick one live domain and redirect the others (`*.vercel.app`, `www`) to it in Vercel Domains; set `BETTER_AUTH_URL` per environment (previews too).
+  - `api/_lib/env.ts` now refuses to start in production (`VERCEL_ENV=production`) without `RESEND_API_KEY`, a non-default `EMAIL_FROM` and `BLOB_STORE_ID`: set them before the first production deploy.
+  - Keep `docs/audit-results/` out of a public repo (`.gitignore` it, or keep the repo private).
 - Fill in the "Deploying" section of `context/project-overview.md` (live address, build, variables, Google, Blob, preview deployments need their own Neon branch).
 
 ## Key Gotchas
@@ -34,7 +39,7 @@ Put the app live on Vercel against the Neon `production` branch, with Google sig
 
 ## Testing
 
-1. Live: `/api/health` 200, `/api/fabrics` 401 signed out, `/stash` → `/signin`.
+1. Live: `/api/fabrics` 401 signed out (`/api/health` was removed before launch), `/stash` → `/signin`.
 2. Sign up with a new email: the confirm email arrives (not in spam), and sign-in works only after confirming. Google sign-in. Response headers include the CSP, and no page shows CSP errors in the console. "Download my stash" opens in a spreadsheet with the right rows. A password reset email arrives at Mom's address (not in spam) and the link works on the live site. Requesting a reset 6 times in an hour for one address sends only 5 emails.
 3. Add fabric, a project, a photo; finish a test project; then delete the test data.
    - **Photos were never tested for real in development** (the Blob store is connected to Production and Preview only; decided 2026-12-02 not to connect Development). Check them here, on the deployed site: a large phone photo is stored under ~500 KB and the right way up, with no location data; "Set as main photo" shows on the card; the finished photo becomes the main photo; deleting a photo removes its file (Storage → the store's file browser) and deleting a project removes its folder; a 31st photo gets the plain limit message. Then run `auth-auditor` on `api/upload.ts`.
