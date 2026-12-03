@@ -477,7 +477,7 @@ Each item is one spec in `context/features/`, built in order with `/feature load
 ### 🟣 Phase 4 — Shop and launch
 
 - [x] `20-shopping-list-spec`: everything still needed
-- [ ] `21-pwa-spec`: installable app
+- [x] `21-pwa-spec`: installable app
 - [ ] `22-deploy-spec`: Vercel + Neon production, her phone's home screen
 
 ### 🔮 Future Enhancements
