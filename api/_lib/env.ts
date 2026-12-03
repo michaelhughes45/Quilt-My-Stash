@@ -50,7 +50,25 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     const names = result.error.issues.map((i) => i.path.join('.')).join(', ')
     throw new Error(`Invalid or missing server environment variables: ${names}`)
   }
+  const missing = source.VERCEL_ENV === 'production' ? missingInProduction(result.data) : []
+  if (missing.length) {
+    throw new Error(`Missing server environment variables for production: ${missing.join(', ')}`)
+  }
   return result.data
+}
+
+/**
+ * Settings that are optional locally but required on the live site. Without them sign-up still
+ * says "Check your email" and nothing arrives, or photos are quietly off, so the deploy fails
+ * loudly instead.
+ */
+function missingInProduction(env: Env): string[] {
+  const missing: string[] = []
+  if (!env.RESEND_API_KEY) missing.push('RESEND_API_KEY')
+  // The default sender only delivers to the Resend account owner.
+  if (env.EMAIL_FROM === DEFAULT_EMAIL_FROM) missing.push('EMAIL_FROM (a verified domain)')
+  if (!env.BLOB_STORE_ID) missing.push('BLOB_STORE_ID')
+  return missing
 }
 
 let cached: Env | undefined

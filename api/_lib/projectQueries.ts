@@ -18,6 +18,12 @@ const ITEM_NOT_FOUND = 'That item wasn’t found.'
 const FINISHED =
   'This project is finished, so its items and fabric can’t be changed. Move it back to in progress first.'
 
+/**
+ * Cap on a card's note words. Notes can reach 200 × 5,000 letters per project; the list (and the
+ * offline copy on her phone) only needs each word once for the search.
+ */
+const NOTE_WORDS_MAX = 4000
+
 /** A project with its items and their fabric assignments as nested JSON: every card in one query. */
 const SELECT_PROJECT = `
   select p.id, p.name, p.type, p.status, p.finished_size, p.block_size,
@@ -40,9 +46,10 @@ const SELECT_PROJECT = `
              where c.project_id = p.id),
            '[]'::json) as components,
          coalesce(
-           (select string_agg(n.body, E'\n' order by n.created_at desc, n.id)
-              from project_notes n
-             where n.project_id = p.id),
+           (select left(string_agg(distinct w, ' '), ${NOTE_WORDS_MAX})
+              from project_notes n,
+                   regexp_split_to_table(lower(n.body), '\\s+') as w
+             where n.project_id = p.id and w <> ''),
            '') as note_text
     from projects p
    where p.user_id = $1`
